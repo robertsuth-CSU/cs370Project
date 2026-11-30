@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang= "en">
+    <head>
+        <meta charset = "UTF-8">
+        <meta name = "viewport"
+        content= "width=device-width, initial-scale=1.0">
+
+        <title>FIN - Expense Tracker</title>
+
+        <link rel="stylesheet" href="../static/css/style.css">
+
+
+        <script src="../static/js/expenses.js" defer></script>
+        <script src="../static/js/api/expenseApi.js" defer></script>
+
+    </head>
+
+    <body>
+
+        <!-- Navigate through the Main-->
+         <header>
+            <h1>FIN</h1>
+
+            <nav>
+                <a href= "#">Dashboard</a>
+                <a href= "#">Accounts</a>
+                <a href= "#">Transactions</a>
+                <a href= "#">Budgets</a>
+                <a href= "#">Goals</a>
+                <a href= "#">Finance Education</a>
+            </nav>
+         </header>
+
+         <!--Will show below the Main content-->
+         <main>
+
+            <h2>Expenses</h2>
+            <p>Track and manage your spending.</p>
+
+            <!-- Expense entry form-->
+             <section>
+                <h3>Add an Expense</h3>
+
+                <form id="expense-form">
+                    <label for="account_id">Account</label>
+                    <select id="account_id" name="account_id" required>
+                        <option value="">Select an account</option>
+                    </select>
+                    <label for="category_id">Category</label>
+                    <select id="category_id" name="category_id" required>
+                        <option value="">Select a category</option>
+                    </select>
+
+                    <label for="amount_text">Amount ($)</label>
+                    <input
+                    type="text"
+                    id="amount_text"
+                    name="amount_text"
+                    placeholder="12.50"
+                    required
+
+                    >
+
+                    <label for="posted_on">Date</label>
+                    <input 
+                    type="date"
+                    id="posted_on"
+                    name="posted_on"
+                    required
+
+                    >
+
+                    <label for="description">Description (Optional)</label>
+                    <input
+                    type="text"
+                    id="description"
+                    name="description"
+                    placeholder="e.g Lunch"
+                    >
+
+                    <button type="submit">Add Expense</button>
+
+                    <p id="error-message"></p>
+                </form>
+             </section>
+
+             <!--Monthly expense summary-->
+             <section>
+                <h3>Monthly Expenses</h3>
+
+                <label for="expense-month">Select Month:</label>
+                <input type="month" id="expense-month" value="2026-11">
+
+
+                <h2 id="monthly-total">$0.00</h2>
+
+                <div id="expense-list">
+                    <!--saved expnses will be displayed here through javascript-->
+                </div>
+             </section>
+
+
+         </main>
+
+    </body>
+</html>

@@ -1,0 +1,153 @@
+/* General page styling */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f679;
+    color: #263238;
+}
+
+/* Navigation header */
+header {
+    background-color: #183b35;
+    color: white;
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 {
+    font-size: 20px;
+}
+
+nav {
+    display: flex;
+    gap: 25px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #a8d5bd;
+}
+
+/* Main page content */
+main {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+main > h2 {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+main > p{
+    color: #68757d;
+    margin-bottom: 30px;
+}
+
+/* Content sections */
+section {
+    background-color: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+section h3 {
+    font-size: 20 px;
+    margin-bottom: 20px;
+}
+
+/* Expense form */
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d5dce0;
+    border-radius: 6px;
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+input:focus,
+select:focus {
+    outline: none;
+    border-color: #28765f;
+}
+
+/* Submit button */
+button {
+    background-color: #28765f;
+    color: white;
+    border: none;
+    padding: 13px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #1d5948;
+}
+
+/* Error message */
+#error-message {
+    color: #c0392b;
+    font-size: 14px;
+}
+
+/* Monthly expense total */
+#monthly-total {
+    color: #28765f;
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+/* Expense list */
+#expense-list {
+    color: #536168;
+    font-size: 15px;
+}
+
+/* Smaller screens */
+@media (max-width: 700px) {
+    header {
+        flex-direction:column;
+        gap: 20px;
+    }
+
+    nav {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    main{
+        margin-top: 25px;
+    }
+}
