@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+        <title>FIN - Accounts </title>
+
+        <link rel="stylesheet" href="../static/css/style.css">
+
+        <script src="../static/js/accounts.js" defer></script>
+        <script src="../static/js/api/accountApi.js" defer></script>
+
+    </head>
+
+    <body>
+        <!--Navigate through the Main-->
+        <header>
+            <h1>FIN</h1>
+
+            <nav>
+                <a href= "#">Dashboard</a>
+                <a href= "#">Accounts</a>
+                <a href= "#">Transactions</a>
+                <a href= "#">Budgets</a>
+                <a href= "#">Goals</a>
+                <a href= "#">Finance Education</a>
+            </nav>
+        </header>
+
+        <main>
+            <h2>Accounts</h2>
+            <p>View and manage your financial accounts.</p>
+
+            <!--Total account balance-->
+            <section>
+                <h3>Total Balance</h3>
+                <h2 id="total-balance">$0.00</h2>
+            </section>
+
+            <!--Add or edit an account-->
+            <section>
+                <h3 id="form-heading">Add an Account</h3>
+
+                <form id="account-form">
+                    <label for="name">Account name</label>
+                    <input
+                    type = "text"
+                    id="name"
+                    name="name"
+                    placeholder="Example: Checking Account"
+                    required
+                    >
+
+                    <label for="account_type">Account Type</label>
+                    <select
+                    id="account_type"
+                    name="account_type"
+                    required
+                    >
+                    <option value="">Select an account type</option>
+                    <option value="Checking">Checking</option>
+                    <option value="Savings">Savings</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="initial_balance_text">
+                    Initial Balance ($)
+                </label>
+                <input
+                type = "text"
+                id="initial_balance_text"
+                name="initial_balance_text"
+                placeholder="1500.00"
+                required
+                >
+
+                <button type ="submit" id="account-submit">
+                    Add Account
+                </button>
+
+                <button type="button" id="cancel-edit" hidden>
+                    Cancel Edit
+                </button>
+
+                <p id="account-error"></p>
+            
+            </form>
+        </section>
+
+        <!--Display exisiting accounts-->
+        <section>
+            <h3>Existing Accounts</h3>
+
+            <div id="account-list">
+                <!--Accounts will be displayed here through javascript-->
+            </div>
+        </section>
+    
+    </main>
+
+</body>
+</html>
