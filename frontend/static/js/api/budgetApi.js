@@ -21,13 +21,26 @@ const budgetData = {
     ],
 
     //Temp categories for the dropdown
-    categories: [
-        { category_id: 2, name: "Food"},
-        { category_id: 3, name: "Transportation"},
-        { category_id: 4, name: "Entertainment"},
-        { category_id: 5, name: "Shopping"},
-        { category_id: 6, name: "Utilities"}
-    ]
+   categories: [
+    { category_id: 2, name: "Food"},
+    { category_id: 3, name: "Transportation"},
+    { category_id: 4, name: "Entertainment"},
+    { category_id: 5, name: "Shopping"},
+    { category_id: 6, name: "Utilities"}
+],
+
+ // Temporary expenses with dates for monthly testing
+expenses: [
+    // December 2026
+    { category_id: 2, amount_cents: 12500, posted_on: "2026-12-05" },
+    { category_id: 3, amount_cents: 8000, posted_on: "2026-12-10" },
+
+    // November 2026
+    { category_id: 2, amount_cents: 22000, posted_on: "2026-11-08" },
+    { category_id: 3, amount_cents: 6500, posted_on: "2026-11-15" }
+]
+
+    
 };
 
 //GET: retrieve all budgets

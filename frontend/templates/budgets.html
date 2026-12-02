@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -9,18 +10,95 @@
 
         <script src="../static/js/api/budgetApi.js" defer></script>
         <script src="../static/js/budgets.js" defer></script>
-
     </head>
-    <body>
+
+    <body class="budgets-page">
 
         <header>
             <h1>FIN</h1>
-            <h2>My Budgets</h2>
+            <nav>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="accounts.html">Accounts</a>
+                <a href="expenses.html">Transactions</a>
+                <a href="budgets.html">Budgets</a>
+                <a href="goals.html">Goals</a>
+                <a href="knowledge.html">Finance Education</a>
+            </nav>
         </header>
 
         <main>
+
+            <!-- Page Heading -->
+            <section class="page-heading">
+                <h1>My Budgets</h1>
+                <p>Make every dollar count. Stay on track with your spending.</p>
+            </section>
+
+            <!-- Monthly Spending Overview -->
+            <section class="budget-overview-section">
+
+                <div class="budget-overview-heading">
+                    <div>
+                        <h2>Monthly Overview</h2>
+                        <p>See how your spending is looking.</p>
+                    </div>
+
+                    <div class="month-selector">
+                        <label for="budget-month">Select Month</label>
+                        <input type="month" id="budget-month">
+                    </div>
+                </div>
+
+                <div class="budget-overview-content">
+
+                    <div class="spending-chart-container">
+                        <div class="spending-chart" id="monthly-spending-chart">
+                            <div class="spending-chart-center">
+                                <span>Spent</span>
+                                <strong id="monthly-spent">$0.00</strong>
+                            </div>
+                        </div>
+                        <p class="chart-caption">Monthly spending</p>
+                    </div>
+
+                    <div class="overview-details">
+
+                        <div class="overview-stat">
+                            <span class="stat-indicator budget-indicator"></span>
+                            <div>
+                                <p>Total Budget</p>
+                                <h3 id="monthly-budget-total">$0.00</h3>
+                            </div>
+                        </div>
+
+                        <div class="overview-stat">
+                            <span class="stat-indicator spent-indicator"></span>
+                            <div>
+                                <p>Total Spent</p>
+                                <h3 id="monthly-spent-total">$0.00</h3>
+                            </div>
+                        </div>
+
+                        <div class="overview-stat">
+                            <span class="stat-indicator remaining-indicator"></span>
+                            <div>
+                                <p>Money Remaining</p>
+                                <h3 id="monthly-remaining">$0.00</h3>
+                            </div>
+                        </div>
+
+                        <div class="budget-status" id="monthly-budget-status">
+                            Your monthly spending summary will appear here.
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <!-- Create Budget Form -->
             <section class="budget-form-section">
-                <h2 id="form-heading">Create a budget</h2>
+
+                <h2 id="form-heading">Create a Budget</h2>
 
                 <form id="budget-form">
 
@@ -31,16 +109,14 @@
 
                     <label for="limit_text">Budget Limit ($)</label>
                     <input
-                    type="text"
-                    id="limit_text"
-                    name="limit_text"
-                    min="0.01"
-                    step="0.01"
-                    placeholder="Example: 400.00"
-                    required
+                        type="text"
+                        id="limit_text"
+                        name="limit_text"
+                        placeholder="Example: 400.00"
+                        required
                     >
 
-                    <label for="period">Budget period</label>
+                    <label for="period">Budget Period</label>
                     <select id="period" name="period" required>
                         <option value="">Select a period</option>
                         <option value="Weekly">Weekly</option>
@@ -61,16 +137,16 @@
                 </form>
             </section>
 
+            <!-- Existing Budgets -->
             <section class="budget-list-section">
-                <h2>Existing Budgets</h2>
+                <h2 id="budget-list-heading">My Budgets</h2>
 
                 <div id="budget-list">
-                    <!-- Saved budgets will be displayed here through JavaScript -->
+                    <!-- Saved budgets will appear here -->
                 </div>
             </section>
 
         </main>
+
     </body>
 </html>
-
-<!--No budget name yet because it isn't part of the confirmed API requests

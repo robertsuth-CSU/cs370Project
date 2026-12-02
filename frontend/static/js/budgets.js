@@ -12,6 +12,14 @@ const categorySelect = document.getElementById("category_id");
 const budgetLimit = document.getElementById("limit_text");
 const budgetPeriod = document.getElementById("period");
 
+const budgetMonth = document.getElementById("budget-month");
+const monthlySpent = document.getElementById("monthly-spent");
+const monthlySpentTotal = document.getElementById("monthly-spent-total");
+const monthlyBudgetTotal = document.getElementById("monthly-budget-total");
+const monthlyRemaining = document.getElementById("monthly-remaining");
+const monthlyBudgetStatus = document.getElementById("monthly-budget-status");
+const monthlySpendingChart = document.getElementById("monthly-spending-chart");
+
 //keeps track of the which budget is being edited
 let editingBudgetId = null; 
 
@@ -26,40 +34,147 @@ function displayBudgets() {
     budgetList.innerHTML = "";
 
     budgetData.budgets.forEach(budget => {
+
+        // Get spending for the selected month
+        const spentCents = getBudgetSpendingForMonth(budget);
+        const remainingCents = budget.limit_cents - spentCents;
+
         const limit = (budget.limit_cents / 100).toFixed(2);
-        const spent = (budget.spent_cents / 100).toFixed(2);
-        const remaining = (budget.remaining_cents / 100).toFixed(2);
+        const spent = (spentCents / 100).toFixed(2);
+        const remaining = (remainingCents / 100).toFixed(2);
 
         const spendingPercentage = budget.limit_cents > 0
-            ? Math.min((budget.spent_cents / budget.limit_cents) * 100, 100)
+            ? (spentCents / budget.limit_cents) * 100
             : 0;
 
+        let budgetStatus = "On Track";
+
+        if (spendingPercentage >= 100) {
+            budgetStatus = "Budget Reached";
+        } else if (spendingPercentage >= 80) {
+            budgetStatus = "Almost at Limit";
+        }
+
         budgetList.innerHTML += `
-        <div class="budget-card">
-            <h3>${budget.category_name}</h3>
-            
-            <p>Period: ${budget.period}</p>
-            <p>Budget Limit: $${limit}</p>
-            <p>Amount Spent: $${spent}</p>
-            <p>Remaining Budget: $${remaining}</p>
-            <div class="progress-container">
-                <div class="progress-bar" style="width: ${spendingPercentage}%"></div>
+            <div class="budget-card">
+
+                <h3>${budget.category_name}</h3>
+
+                <p>Period: ${budget.period}</p>
+
+                <div class="budget-card-amounts">
+                    <div>
+                        <span>Spent</span>
+                        <strong>$${spent}</strong>
+                    </div>
+
+                    <div>
+                        <span>Budget Limit</span>
+                        <strong>$${limit}</strong>
+                    </div>
+
+                    <div>
+                        <span>Remaining</span>
+                        <strong>$${remaining}</strong>
+                    </div>
+                </div>
+
+                <p class="budget-usage">
+                    ${spendingPercentage.toFixed(1)}% used
+                </p>
+
+                <p class="budget-status-label">
+                    ${budgetStatus}
+                </p>
+
+                <button onclick="editBudget(${budget.budget_id})">
+                    Edit
+                </button>
+
+                <button onclick="removeBudget(${budget.budget_id})">
+                    Delete
+                </button>
+
             </div>
-
-            <p>${spendingPercentage.toFixed(1)}% of budget used</p>
-
-            <button onclick="editBudget(${budget.budget_id})">
-            Edit
-            </button>
-
-            <button onclick="removeBudget(${budget.budget_id})">
-            Delete
-            </button>
-        </div>
         `;
-
     });
 }
+
+
+function getBudgetSpendingForMonth(budget) {
+
+    const selectedMonth = budgetMonth.value;
+
+    return budgetData.expenses
+        .filter(expense =>
+            expense.category_id === budget.category_id &&
+            expense.posted_on.startsWith(selectedMonth)
+        )
+        .reduce((total, expense) => total + expense.amount_cents, 0);
+}
+
+
+function displayMonthlyOverview() {
+
+    const selectedMonth = budgetMonth.value;
+
+    // Only include monthly budgets in this overview
+    const monthlyBudgets = budgetData.budgets.filter(
+        budget => budget.period === "Monthly"
+    );
+
+    const totalBudget = monthlyBudgets.reduce(
+        (total, budget) => total + budget.limit_cents, 0
+    );
+
+    const totalSpent = budgetData.expenses
+        .filter(expense =>
+            expense.posted_on.startsWith(selectedMonth) &&
+            monthlyBudgets.some(
+                budget => budget.category_id === expense.category_id
+            )
+        )
+        .reduce((total, expense) => total + expense.amount_cents, 0);
+
+    const remaining = totalBudget - totalSpent;
+
+    const percentage = totalBudget > 0
+        ? Math.min((totalSpent / totalBudget) * 100, 100)
+        : 0;
+
+    // Display the amounts
+    monthlySpent.textContent =
+        "$" + (totalSpent / 100).toFixed(2);
+
+    monthlySpentTotal.textContent =
+        "$" + (totalSpent / 100).toFixed(2);
+
+    monthlyBudgetTotal.textContent =
+        "$" + (totalBudget / 100).toFixed(2);
+
+    monthlyRemaining.textContent =
+        "$" + (remaining / 100).toFixed(2);
+
+    // Update the circular chart
+    monthlySpendingChart.style.background =
+        `conic-gradient(#D9A62E ${percentage}%, #EDE7D8 ${percentage}% 100%)`;
+
+    // Update the status message
+    if (totalBudget === 0) {
+        monthlyBudgetStatus.textContent =
+            "Create a monthly budget to get started.";
+    } else if (totalSpent > totalBudget) {
+        monthlyBudgetStatus.textContent =
+            "You've exceeded your monthly budget.";
+    } else if (percentage >= 80) {
+        monthlyBudgetStatus.textContent =
+            "You're getting close to your monthly spending limit.";
+    } else {
+        monthlyBudgetStatus.textContent =
+            "You're doing great! Keep managing your spending.";
+    }
+}
+
 
 
 function editBudget(budgetId) {
@@ -119,8 +234,22 @@ function removeBudget(budgetId) {
     displayBudgets();
 }
 
+// Set the month selector to the current month
+const today = new Date();
+
+budgetMonth.value =
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
+// Display the page information
 displayCategories();
 displayBudgets();
+displayMonthlyOverview();
+
+// Refresh the page information when the month changes
+budgetMonth.addEventListener("change", function() {
+    displayBudgets();
+    displayMonthlyOverview();
+});
 
 
 

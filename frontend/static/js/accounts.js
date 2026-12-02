@@ -20,6 +20,28 @@ const accountData = {
     total_balance_cents: 650000
 };
 
+// Temporary sample account activity
+const recentActivityData = [
+    {
+        date: "Nov 30, 2026",
+        description: "Direct Deposit",
+        account_name: "Personal Checking",
+        amount_cents: 200000
+    },
+    {
+        date: "Nov 28, 2026",
+        description: "Groceries",
+        account_name: "Personal Checking",
+        amount_cents: -6520
+    },
+    {
+        date: "Nov 26, 2026",
+        description: "Savings Deposit",
+        account_name: "Emergency Savings",
+        amount_cents: 25000
+    }
+];
+
 
 const accountForm = document.getElementById("account-form");
 const accountList = document.getElementById("account-list");
@@ -43,6 +65,14 @@ function displayAccounts() {
     //Go through each account
     accountData.accounts.forEach(account => {
 
+        let accountIcon = "wallet";
+        
+        if(account.account_type === "Savings") {
+            accountIcon = "piggy-bank";
+        } else if (account.account_type === "Credit") {
+            accountIcon = "credit-card";
+        }
+
         //create a section for the account
         const accountItem = document.createElement("div");
 
@@ -50,9 +80,14 @@ function displayAccounts() {
 
         //Displays account information
         accountItem.innerHTML = `
+        <span class="account-icon${account.account_type.toLowerCase()}-icon">
+        <i data-lucide="${accountIcon}"></i>
+        </span>
         <h4>${account.name}</h4>
         <p>Account Type: ${account.account_type}</p>
-        <p>Balance: $${(account.balance_cents / 100).toFixed(2)}</p>
+        <p class="account-balance>
+        $${(account.balance_cents / 100).toFixed(2)}
+        </p>
         
         <button type="button" onclick="editAccount(${account.account_id})">
             Edit
@@ -65,6 +100,7 @@ function displayAccounts() {
 
         //Add the account section to the account list
         accountList.appendChild(accountItem);
+        lucide.createIcons();
     });
 
 }
@@ -243,3 +279,37 @@ function removeAccount(accountId) {
     displayAccounts();
     displayTotalBalance();
 }
+
+function displayRecentActivity(){
+    
+    const activityList = document.getElementById("recent-activity-list");
+
+    //Clears the current activity list
+    activityList.innerHTML = "";
+
+    //Displays each activity
+    recentActivityData.forEach(activity => {
+
+        const activityItem = document.createElement("div");
+
+        activityItem.classList.add("activity-item");
+        const amount = activity.amount_cents/100;
+        const formattedAmount =
+        `${amount >= 0 ? "+" : "-"}$${Math.abs(amount).toFixed(2)}`;
+
+        activityItem.innerHTML = `
+        <p>${activity.date}</p>
+        <p>${activity.description}</p>
+        <p>${activity.account_name}</p>
+        <p class="${activity.amount_cents >= 0 ? "positive-amount" : "negative-amount"}">
+            ${formattedAmount}
+            </p>
+
+        `;
+        activityList.appendChild(activityItem);
+    });
+}
+
+displayAccounts();
+displayTotalBalance();
+displayRecentActivity();
