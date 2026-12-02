@@ -14,4 +14,4 @@ py -m pip install "psycopg[binary]" python-dotenv
 
 
 # Keep + test
-keep a single copy of .env and .gitignore in the root. A file like config.py finds it in the root.
+keep a single copy of .env and .gitignore in the root. A file like config.py in backend/backend2/ finds it in the root.
