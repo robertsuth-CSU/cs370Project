@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FIN - Accounts</title>
+
+    <link rel="stylesheet" href="../static/css/style.css">
+
+    <script src="../static/js/accounts.js" defer></script>
+    <script src="../static/js/api/accountApi.js" defer></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="accounts-page">
+
+    <header>
+        <h1>FIN</h1>
+
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="accounts.html">Accounts</a>
+            <a href="expenses.html">Transactions</a>
+            <a href="budgets.html">Budgets</a>
+            <a href="goals.html">Goals</a>
+            <a href="#">Finance Education</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <!-- Page heading -->
+        <section class="page-heading">
+            <h2>Accounts</h2>
+            <p>Manage your accounts and keep track of your balances.</p>
+        </section>
+
+        <!-- Total balance -->
+        <section class="account-balance-section">
+            <div>
+                <h3>Total Balance</h3>
+                <h2 id="total-balance">$0.00</h2>
+                <p>Across all your accounts</p>
+            </div>
+        </section>
+
+        <!-- Account list -->
+        <section class="account-list-section">
+
+            <div class="account-section-heading">
+                <h3>Your Accounts</h3>
+                <button 
+                type="button"
+                onclick="document.getElementById('account-form').scrollIntoView({behavior: 'smooth'});
+                document.getElementById('name').focus();
+                "
+                >
+                + Add Account
+            </button>
+            </div>
+
+            <div id="account-list">
+                <!-- Accounts displayed through JavaScript -->
+            </div>
+
+        </section>
+
+        <section class="recent-activity-section">
+
+            <div class="activity-section-heading">
+                <h3>Recent Account Activity</h3>
+            </div>
+
+            <div id="recent-activity-list">
+                <!--Recent activity will be displayed through havascript-->
+            </div>
+
+        </section>
+
+
+        <!-- Add or edit account -->
+        <section class="account-form-section">
+
+            <h3 id="form-heading">Add an Account</h3>
+
+            <form id="account-form">
+
+                <label for="name">Account Name</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Example: Checking Account"
+                    required
+                >
+
+                <label for="account_type">Account Type</label>
+                <select id="account_type" name="account_type" required>
+                    <option value="">Select an account type</option>
+                    <option value="Checking">Checking</option>
+                    <option value="Savings">Savings</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="initial_balance_text">
+                    Initial Balance ($)
+                </label>
+                <input
+                    type="text"
+                    id="initial_balance_text"
+                    name="initial_balance_text"
+                    placeholder="1500.00"
+                    required
+                >
+
+                <button type="submit" id="account-submit">
+                    Add Account
+                </button>
+
+                <button type="button" id="cancel-edit" hidden>
+                    Cancel Edit
+                </button>
+
+                <p id="account-error"></p>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
