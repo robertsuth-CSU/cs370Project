@@ -10,7 +10,7 @@ def format_dollars(cents):
 def expense_page():
     tracker = ExpenseTracker()
 
-    ui.label("FIN Basuc Expense Demo").classes("text-2xl font-semibold")
+    ui.label("FIN Basic Expense Demo").classes("text-2xl font-semibold")
     ui.label("Creates a simple expense list.")
 
     amount = ui.input("Amount (USD)", value="", placeholder="8.50")
