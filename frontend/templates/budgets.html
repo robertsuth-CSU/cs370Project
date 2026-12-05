@@ -35,20 +35,27 @@
             </section>
 
             <!-- Monthly Spending Overview -->
-            <section class="budget-overview-section">
+            <div class="budget-overview-heading">
+    <div>
+        <h2 id="overview-heading">Monthly Overview</h2>
+        <p>See how your spending is looking.</p>
+    </div>
 
-                <div class="budget-overview-heading">
-                    <div>
-                        <h2>Monthly Overview</h2>
-                        <p>See how your spending is looking.</p>
-                    </div>
+    <div class="month-selector">
 
-                    <div class="month-selector">
-                        <label for="budget-month">Select Month</label>
-                        <input type="month" id="budget-month">
-                    </div>
-                </div>
+        <label for="overview-period">Budget Period</label>
+        <select id="overview-period">
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly" selected>Monthly</option>
+            <option value="Yearly">Yearly</option>
+        </select>
 
+        <label for="budget-month" id="date-selector-label">
+            Select Month
+        </label>
+        <input type="month" id="budget-month"> 
+    </div>
+    </div>
                 <div class="budget-overview-content">
 
                     <div class="spending-chart-container">

@@ -13,12 +13,40 @@ const budgetLimit = document.getElementById("limit_text");
 const budgetPeriod = document.getElementById("period");
 
 const budgetMonth = document.getElementById("budget-month");
+const overviewPeriod = document.getElementById("overview-period");
+const overviewHeading = document.getElementById("overview-heading");
+const dateSelectorLabel = document.getElementById("date-selector-label");
+
 const monthlySpent = document.getElementById("monthly-spent");
 const monthlySpentTotal = document.getElementById("monthly-spent-total");
 const monthlyBudgetTotal = document.getElementById("monthly-budget-total");
 const monthlyRemaining = document.getElementById("monthly-remaining");
 const monthlyBudgetStatus = document.getElementById("monthly-budget-status");
 const monthlySpendingChart = document.getElementById("monthly-spending-chart");
+
+function updateOverviewPeriod() {
+
+    const period = overviewPeriod.value;
+
+    if (period === "Weekly") {
+        overviewHeading.textContent = "Weekly Overview";
+        dateSelectorLabel.textContent = "Select Week";
+        budgetMonth.type = "week";
+
+    } else if (period === "Monthly") {
+        overviewHeading.textContent = "Monthly Overview";
+        dateSelectorLabel.textContent = "Select Month";
+        budgetMonth.type = "month";
+
+    } else if (period === "Yearly") {
+        overviewHeading.textContent = "Yearly Overview";
+        dateSelectorLabel.textContent = "Select Year";
+        budgetMonth.type = "number";
+        budgetMonth.min = "2000";
+        budgetMonth.max = "2100";
+    }
+}
+
 
 //keeps track of the which budget is being edited
 let editingBudgetId = null; 
@@ -103,38 +131,115 @@ function displayBudgets() {
 
 function getBudgetSpendingForMonth(budget) {
 
-    const selectedMonth = budgetMonth.value;
+    const selectedDate = budgetMonth.value;
+
+    let startDate;
+    let endDate;
+
+    if (budget.period === "Monthly") {
+
+        const [year, month] = selectedDate.split("-").map(Number);
+
+        startDate = new Date(year, month - 1, 1);
+        endDate = new Date(year, month, 1);
+
+    } else if (budget.period === "Weekly") {
+
+        const [year, week] = selectedDate.split("-W").map(Number);
+
+        startDate = new Date(year, 0, 1 + (week - 1) * 7);
+
+        const day = startDate.getDay();
+
+        startDate.setDate(
+            startDate.getDate() - day + (day === 0 ? -6 : 1)
+        );
+
+        endDate = new Date(startDate);
+        endDate.setDate(endDate.getDate() + 7);
+
+    } else {
+
+        const year = Number(selectedDate);
+
+        startDate = new Date(year, 0, 1);
+        endDate = new Date(year + 1, 0, 1);
+    }
+
+    const start = startDate.toISOString().split("T")[0];
+    const end = endDate.toISOString().split("T")[0];
 
     return budgetData.expenses
         .filter(expense =>
             expense.category_id === budget.category_id &&
-            expense.posted_on.startsWith(selectedMonth)
+            expense.posted_on >= start &&
+            expense.posted_on < end
         )
-        .reduce((total, expense) => total + expense.amount_cents, 0);
+        .reduce(
+            (total, expense) => total + expense.amount_cents, 0
+        );
 }
 
 
 function displayMonthlyOverview() {
 
-    const selectedMonth = budgetMonth.value;
+    const selectedPeriod = overviewPeriod.value;
+    const selectedDate = budgetMonth.value;
 
     // Only include monthly budgets in this overview
-    const monthlyBudgets = budgetData.budgets.filter(
-        budget => budget.period === "Monthly"
+    const selectedBudgets = budgetData.budgets.filter(
+        budget => budget.period === selectedPeriod
     );
 
-    const totalBudget = monthlyBudgets.reduce(
+    const totalBudget = selectedBudgets.reduce(
         (total, budget) => total + budget.limit_cents, 0
     );
 
+    //Date range 
+    let startDate;
+    let endDate;
+
+    if(selectedPeriod === "Monthly") {
+        const [year, month] = selectedDate.split("-").map(Number);
+
+        startDate = new Date(year, month -1, 1);
+        endDate = new Date(year, month, 1);
+    } else if (selectedPeriod === "Weekly") {
+        const [year, week] = selectedDate.split("-W").map(Number);
+
+        startDate = new Date(year, 0, 1 + (week -1) * 7);
+
+        const day = startDate.getDay();
+
+        startDate.setDate(
+            startDate.getDate() - day + (day === 0 ? -6 : 1)
+        );
+        
+        endDate = new Date(startDate);
+        endDate.setDate(endDate.getDate() + 7);
+    } else {
+        const year = Number(selectedDate);
+
+        startDate = new Date(year, 0, 1);
+        endDate = new Date(year + 1, 0, 1);
+    }
+
+    //Converts dates into YYYY-MM_DD format
+    const start = startDate.toISOString().split("T")[0];
+    const end = endDate.toISOString().split("T")[0];
+
+    // Calculate spending within the selected date range
     const totalSpent = budgetData.expenses
         .filter(expense =>
-            expense.posted_on.startsWith(selectedMonth) &&
-            monthlyBudgets.some(
+            expense.posted_on >= start &&
+            expense.posted_on < end &&
+            selectedBudgets.some(
                 budget => budget.category_id === expense.category_id
             )
         )
-        .reduce((total, expense) => total + expense.amount_cents, 0);
+        .reduce(
+            (total, expense) => total + expense.amount_cents, 0
+        );
 
     const remaining = totalBudget - totalSpent;
 
@@ -162,13 +267,16 @@ function displayMonthlyOverview() {
     // Update the status message
     if (totalBudget === 0) {
         monthlyBudgetStatus.textContent =
-            "Create a monthly budget to get started.";
+            `Create a ${selectedPeriod.toLowerCase()} budget to get started.`;
+
     } else if (totalSpent > totalBudget) {
         monthlyBudgetStatus.textContent =
-            "You've exceeded your monthly budget.";
+            `You've exceeded your ${selectedPeriod.toLowerCase()} budget.`;
+
     } else if (percentage >= 80) {
         monthlyBudgetStatus.textContent =
-            "You're getting close to your monthly spending limit.";
+            "You're getting close to your spending limit.";
+
     } else {
         monthlyBudgetStatus.textContent =
             "You're doing great! Keep managing your spending.";
@@ -232,6 +340,7 @@ function removeBudget(budgetId) {
 
     //Refresh the budget list
     displayBudgets();
+    displayMonthlyOverview();
 }
 
 // Set the month selector to the current month
@@ -247,6 +356,12 @@ displayMonthlyOverview();
 
 // Refresh the page information when the month changes
 budgetMonth.addEventListener("change", function() {
+    displayBudgets();
+    displayMonthlyOverview();
+});
+
+overviewPeriod.addEventListener("change", function(){
+    updateOverviewPeriod();
     displayBudgets();
     displayMonthlyOverview();
 });
