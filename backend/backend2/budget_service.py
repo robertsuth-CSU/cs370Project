@@ -7,6 +7,7 @@ from uuid import UUID
 from backend.backend2.budget_dao import BudgetDAO
 from backend.backend2.expense_dao import ExpenseDAO
 from backend.backend2.models import (
+    ALLOWED_PERIODS,
     DEFAULT_USER_ID,
     Budget,
     BudgetItem,
@@ -38,6 +39,10 @@ def get_period_date_range(period: str, reference_date: date | None = None) -> Da
         )
 
     raise ValueError(f"Unsupported budget period: '{period}'")
+
+
+class DuplicateBudgetError(ValueError):
+    """One recurring budget per owner, category and period."""
 
 
 class BudgetService:
@@ -111,8 +116,34 @@ class BudgetService:
             seen_categories.add(key)
             budget.addItem(item)
 
+        self._check_recurring_rule(budget)
         self.budgetDAO.save(budget)
         return self._populate_spending(budget, reference_date=reference_date)
+
+    def _check_recurring_rule(self, budget: Budget) -> None:
+        if budget.date_range is not None or not budget.items:
+            return
+        categories = {item.category.name.casefold() for item in budget.items}
+        for other in self.budgetDAO.listAll(user_id=budget.user_id):
+            if other.id == budget.id or other.period != budget.period or other.date_range is not None:
+                continue
+            if any(item.category.name.casefold() in categories for item in other.items):
+                raise DuplicateBudgetError("This category already has a budget for that period.")
+
+    def getOverview(self, user_id: str, reference_date: date, period: str) -> dict:
+        if period not in ALLOWED_PERIODS:
+            raise ValueError(f"Period must be one of {ALLOWED_PERIODS}.")
+        cards = []
+        summary = dict(limit_cents=0, spent_cents=0, remaining_cents=0)
+        for budget in self.listBudgets(user_id=user_id, reference_date=reference_date):
+            window = budget.date_range or get_period_date_range(budget.period, reference_date)
+            card = budget.to_dict()
+            card.update(period_start=window.start.isoformat(), period_end=window.end.isoformat())
+            cards.append(card)
+            if budget.period == period:
+                for key in summary:
+                    summary[key] += card[key]
+        return {"budgets": cards, "summary": summary}
 
     def removeBudgetItemByCategory(
         self,
@@ -160,6 +191,8 @@ class BudgetService:
         budget: Budget,
         reference_date: date | None = None,
     ) -> Budget:
+        budget.validate()
+        self._check_recurring_rule(budget)
         self.budgetDAO.save(budget)
         return self._populate_spending(budget, reference_date=reference_date)
 
