@@ -33,9 +33,18 @@ class Money:
             raise ValueError(f"Invalid dollar amount: {value}") from exc
         if not dec.is_finite():
             raise ValueError("Dollar amount must be finite.")
-        cents = int((dec * Decimal("100")).quantize(Decimal("1")))
-        if cents <= 0:
+        if dec <= 0:
             raise ValueError("Amount must be greater than $0.00.")
+        if dec > Decimal("21474836.47"):
+            raise ValueError("Amount is too large.")
+        if dec < Decimal("0.01"):
+            raise ValueError("Amount must have at most two decimal places.")
+        # Check extra fractional digits without constructing a large denominator.
+        digits = dec.as_tuple().digits
+        scale = -dec.as_tuple().exponent
+        if scale > 2 and any(digits[-(scale - 2):]):
+            raise ValueError("Amount must have at most two decimal places.")
+        cents = int(dec * 100)
         return cls(cents=cents, currency=currency)
 
     def to_dollars(self) -> Decimal:
@@ -90,6 +99,9 @@ class Budget:
     items: list[BudgetItem] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        self.validate()
+
+    def validate(self) -> None:
         cleaned_name = self.name.strip()
         if not cleaned_name or len(cleaned_name) > 100:
             raise ValueError("Budget name must be between 1 and 100 characters.")

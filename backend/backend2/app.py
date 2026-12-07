@@ -1,12 +1,12 @@
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from uuid import UUID
 
 from flask import Flask, jsonify, render_template, request
 
 from backend.backend2.budget_dao import BudgetDAOImpl
-from backend.backend2.budget_service import BudgetService
+from backend.backend2.budget_service import BudgetService, DuplicateBudgetError
 from backend.backend2.db import DatabaseConnection
 from backend.backend2.expense_dao import ExpenseDAOImpl
 from backend.backend2.expense_service import ExpenseService
@@ -119,16 +119,24 @@ def api_create_category():
             BudgetDAOImpl(conn)
             cat = _resolve_category(conn, new_category_name=payload.get("name"))
         return jsonify({"category": {"category_id": cat.category_id, "name": cat.name}}), 201
-    except ValueError as exc:
+    except (ValueError, InvalidOperation) as exc:
         return jsonify({"error": {"message": str(exc)}}), 400
 
 
 @app.get("/api/budgets")
 def api_get_budgets():
     user_id = _get_user_id()
+    try:
+        requested_date = request.args.get("reference_date")
+        reference_date = date.fromisoformat(requested_date) if requested_date else date.today()
+        period = request.args.get("period", "Monthly")
+        if period not in ("Weekly", "Monthly", "Yearly"):
+            raise ValueError("Period must be Weekly, Monthly, or Yearly.")
+    except (ValueError, InvalidOperation) as exc:
+        return jsonify({"error": {"message": str(exc)}}), 400
     with DatabaseConnection() as conn:
         b_service, e_service = _make_services(conn)
-        budgets = [b.to_dict() for b in b_service.listBudgets(user_id=user_id)]
+        overview = b_service.getOverview(user_id, reference_date, period)
         categories = conn.query(
             "SELECT category_id, name FROM categories ORDER BY category_id ASC;"
         )
@@ -138,7 +146,7 @@ def api_get_budgets():
             if e.transaction_type == "expense"
         ]
     return jsonify({
-        "budgets": budgets,
+        **overview,
         "categories": categories,
         "expenses": expenses,
     })
@@ -177,7 +185,9 @@ def api_create_budget():
                 user_id=user_id,
             )
         return jsonify({"budget": created.to_dict()}), 201
-    except ValueError as exc:
+    except DuplicateBudgetError as exc:
+        return jsonify({"error": {"message": str(exc)}}), 409
+    except (ValueError, InvalidOperation) as exc:
         return jsonify({"error": {"message": str(exc)}}), 400
 
 
@@ -234,7 +244,9 @@ def api_update_budget(budget_id: str):
 
             updated = b_service.updateBudget(existing)
         return jsonify({"budget": updated.to_dict()})
-    except ValueError as exc:
+    except DuplicateBudgetError as exc:
+        return jsonify({"error": {"message": str(exc)}}), 409
+    except (ValueError, InvalidOperation) as exc:
         return jsonify({"error": {"message": str(exc)}}), 400
 
 
@@ -295,7 +307,7 @@ def api_create_expense():
                 user_id=user_id,
             )
         return jsonify({"expense": created.to_dict()}), 201
-    except ValueError as exc:
+    except (ValueError, InvalidOperation) as exc:
         return jsonify({"error": {"message": str(exc)}}), 400
 
 
@@ -362,7 +374,7 @@ def api_update_expense(expense_id: str):
                 ),
             )
         return jsonify({"expense": updated.to_dict()})
-    except ValueError as exc:
+    except (ValueError, InvalidOperation) as exc:
         return jsonify({"error": {"message": str(exc)}}), 400
 
 
