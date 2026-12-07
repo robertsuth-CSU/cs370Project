@@ -1,4 +1,4 @@
-#Contains the BudgetDAO interface, BudgetDAOImpl (Neon PostgreSQL),
+# Contains the BudgetDAO interface, BudgetDAOImpl (Neon PostgreSQL),
 # and InMemoryBudgetDAO (offline/dummy fallback):
 
 from abc import ABC, abstractmethod
@@ -6,7 +6,14 @@ from copy import deepcopy
 from uuid import UUID
 
 from backend.backend2.db import DatabaseConnection
-from backend.backend2.models import Budget, BudgetItem, Category, DateRange, Money
+from backend.backend2.models import (
+    DEFAULT_USER_ID,
+    Budget,
+    BudgetItem,
+    Category,
+    DateRange,
+    Money,
+)
 
 
 class BudgetDAO(ABC):
@@ -17,7 +24,7 @@ class BudgetDAO(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def listAll(self) -> list[Budget]:
+    def listAll(self, user_id: str | None = None) -> list[Budget]:
         raise NotImplementedError
 
     @abstractmethod
@@ -55,9 +62,10 @@ class BudgetDAOImpl(BudgetDAO):
                 """
             )
             self.connection.executeUpdate(
-                """
+                f"""
                 CREATE TABLE IF NOT EXISTS budgets (
                     id UUID PRIMARY KEY,
+                    user_id VARCHAR(64) NOT NULL DEFAULT '{DEFAULT_USER_ID}',
                     name VARCHAR(100) NOT NULL,
                     period VARCHAR(20) NOT NULL DEFAULT 'Monthly',
                     spent_cents INTEGER NOT NULL DEFAULT 0 CHECK (spent_cents >= 0),
@@ -65,6 +73,12 @@ class BudgetDAOImpl(BudgetDAO):
                     period_end DATE,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 );
+                """
+            )
+            self.connection.executeUpdate(
+                f"""
+                ALTER TABLE budgets
+                ADD COLUMN IF NOT EXISTS user_id VARCHAR(64) NOT NULL DEFAULT '{DEFAULT_USER_ID}';
                 """
             )
             self.connection.executeUpdate(
@@ -112,6 +126,7 @@ class BudgetDAOImpl(BudgetDAO):
         )
         budget = Budget(
             id=budget_id,
+            user_id=row.get("user_id") or DEFAULT_USER_ID,
             name=row["name"],
             period=row["period"],
             date_range=period_range,
@@ -143,7 +158,7 @@ class BudgetDAOImpl(BudgetDAO):
     def findById(self, id: UUID) -> Budget | None:
         rows = self.connection.query(
             """
-            SELECT id, name, period, spent_cents, period_start, period_end
+            SELECT id, user_id, name, period, spent_cents, period_start, period_end
             FROM budgets
             WHERE id = %s;
             """,
@@ -153,14 +168,25 @@ class BudgetDAOImpl(BudgetDAO):
             return None
         return self._hydrate_budget(rows[0])
 
-    def listAll(self) -> list[Budget]:
-        rows = self.connection.query(
-            """
-            SELECT id, name, period, spent_cents, period_start, period_end
-            FROM budgets
-            ORDER BY created_at DESC;
-            """
-        )
+    def listAll(self, user_id: str | None = None) -> list[Budget]:
+        if user_id:
+            rows = self.connection.query(
+                """
+                SELECT id, user_id, name, period, spent_cents, period_start, period_end
+                FROM budgets
+                WHERE user_id = %s
+                ORDER BY created_at DESC;
+                """,
+                (user_id,),
+            )
+        else:
+            rows = self.connection.query(
+                """
+                SELECT id, user_id, name, period, spent_cents, period_start, period_end
+                FROM budgets
+                ORDER BY created_at DESC;
+                """
+            )
         return [self._hydrate_budget(row) for row in rows]
 
     def save(self, budget: Budget) -> None:
@@ -172,16 +198,25 @@ class BudgetDAOImpl(BudgetDAO):
             p_end = budget.date_range.end if budget.date_range else None
             self.connection.executeUpdate(
                 """
-                INSERT INTO budgets (id, name, period, spent_cents, period_start, period_end)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                INSERT INTO budgets (id, user_id, name, period, spent_cents, period_start, period_end)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (id) DO UPDATE
-                SET name = EXCLUDED.name,
+                SET user_id = EXCLUDED.user_id,
+                    name = EXCLUDED.name,
                     period = EXCLUDED.period,
                     spent_cents = EXCLUDED.spent_cents,
                     period_start = EXCLUDED.period_start,
                     period_end = EXCLUDED.period_end;
                 """,
-                (budget.id, budget.name, budget.period, budget.spent_cents, p_start, p_end),
+                (
+                    budget.id,
+                    budget.user_id,
+                    budget.name,
+                    budget.period,
+                    budget.spent_cents,
+                    p_start,
+                    p_end,
+                ),
             )
             self.connection.executeUpdate(
                 "DELETE FROM budget_items WHERE budget_id = %s;",
@@ -216,8 +251,11 @@ class InMemoryBudgetDAO(BudgetDAO):
         item = self._store.get(id)
         return deepcopy(item) if item is not None else None
 
-    def listAll(self) -> list[Budget]:
-        return [deepcopy(b) for b in self._store.values()]
+    def listAll(self, user_id: str | None = None) -> list[Budget]:
+        budgets = [deepcopy(b) for b in self._store.values()]
+        if user_id is not None:
+            budgets = [b for b in budgets if b.user_id == user_id]
+        return budgets
 
     def save(self, budget: Budget) -> None:
         self._store[budget.id] = deepcopy(budget)
