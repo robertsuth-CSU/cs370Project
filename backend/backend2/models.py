@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 ALLOWED_PERIODS = ("Weekly", "Monthly", "Yearly")
+ALLOWED_TRANSACTION_TYPES = ("expense", "income")
 DEFAULT_USER_ID = "default_user"
 
 
@@ -142,6 +143,7 @@ class Expense:
     amount_cents: int
     posted_on: date
     description: str = ""
+    transaction_type: str = "expense"
     user_id: str = DEFAULT_USER_ID
     expense_id: UUID = field(default_factory=uuid4)
 
@@ -154,15 +156,20 @@ class Expense:
             raise ValueError("amount_cents must be a positive integer.")
         if not isinstance(self.posted_on, date):
             raise ValueError("posted_on must be a datetime.date instance.")
+        normalized_type = self.transaction_type.strip().lower()
+        if normalized_type not in ALLOWED_TRANSACTION_TYPES:
+            raise ValueError(f"transaction_type must be one of {ALLOWED_TRANSACTION_TYPES}.")
         cleaned_user = self.user_id.strip()
         if not cleaned_user:
             raise ValueError("user_id cannot be empty.")
+        self.transaction_type = normalized_type
         self.user_id = cleaned_user
         self.description = self.description.strip()
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "expense_id": str(self.expense_id),
+            "transaction_type": self.transaction_type,
             "user_id": self.user_id,
             "account_id": self.account_id,
             "category_id": self.category_id,

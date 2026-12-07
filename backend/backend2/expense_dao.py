@@ -11,7 +11,7 @@ from backend.backend2.models import DEFAULT_USER_ID, Expense
 
 
 class ExpenseDAO(ABC):
-    """Interface for Expense persistence."""
+    """Interface for Expense/Transaction persistence."""
 
     @abstractmethod
     def findById(self, expense_id: UUID) -> Expense | None:
@@ -37,7 +37,7 @@ class ExpenseDAO(ABC):
         start_date: date,
         end_date: date,
     ) -> int:
-        """Sums matching expenses across all of the user's accounts for [start_date, end_date]."""
+        """Sums matching expense transactions across all accounts for [start_date, end_date]."""
         raise NotImplementedError
 
 
@@ -67,11 +67,18 @@ class ExpenseDAOImpl(ExpenseDAO):
                     user_id VARCHAR(64) NOT NULL DEFAULT '{DEFAULT_USER_ID}',
                     account_id INTEGER NOT NULL CHECK (account_id > 0),
                     category_id INTEGER NOT NULL REFERENCES categories(category_id) ON DELETE RESTRICT,
+                    transaction_type VARCHAR(16) NOT NULL DEFAULT 'expense',
                     amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
                     posted_on DATE NOT NULL,
                     description VARCHAR(255) NOT NULL DEFAULT '',
                     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 );
+                """
+            )
+            self.connection.executeUpdate(
+                """
+                ALTER TABLE expenses
+                ADD COLUMN IF NOT EXISTS transaction_type VARCHAR(16) NOT NULL DEFAULT 'expense';
                 """
             )
             self.connection.executeUpdate(
@@ -94,6 +101,7 @@ class ExpenseDAOImpl(ExpenseDAO):
             user_id=row.get("user_id") or DEFAULT_USER_ID,
             account_id=int(row["account_id"]),
             category_id=int(row["category_id"]),
+            transaction_type=row.get("transaction_type") or "expense",
             amount_cents=int(row["amount_cents"]),
             posted_on=row["posted_on"],
             description=row["description"] or "",
@@ -102,7 +110,8 @@ class ExpenseDAOImpl(ExpenseDAO):
     def findById(self, expense_id: UUID) -> Expense | None:
         rows = self.connection.query(
             """
-            SELECT expense_id, user_id, account_id, category_id, amount_cents, posted_on, description
+            SELECT expense_id, user_id, account_id, category_id, transaction_type,
+                   amount_cents, posted_on, description
             FROM expenses
             WHERE expense_id = %s;
             """,
@@ -116,7 +125,8 @@ class ExpenseDAOImpl(ExpenseDAO):
         if user_id:
             rows = self.connection.query(
                 """
-                SELECT expense_id, user_id, account_id, category_id, amount_cents, posted_on, description
+                SELECT expense_id, user_id, account_id, category_id, transaction_type,
+                       amount_cents, posted_on, description
                 FROM expenses
                 WHERE user_id = %s
                 ORDER BY posted_on DESC, created_at DESC;
@@ -126,7 +136,8 @@ class ExpenseDAOImpl(ExpenseDAO):
         else:
             rows = self.connection.query(
                 """
-                SELECT expense_id, user_id, account_id, category_id, amount_cents, posted_on, description
+                SELECT expense_id, user_id, account_id, category_id, transaction_type,
+                       amount_cents, posted_on, description
                 FROM expenses
                 ORDER BY posted_on DESC, created_at DESC;
                 """
@@ -140,13 +151,15 @@ class ExpenseDAOImpl(ExpenseDAO):
         self.connection.executeUpdate(
             """
             INSERT INTO expenses (
-                expense_id, user_id, account_id, category_id, amount_cents, posted_on, description
+                expense_id, user_id, account_id, category_id, transaction_type,
+                amount_cents, posted_on, description
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (expense_id) DO UPDATE
             SET user_id = EXCLUDED.user_id,
                 account_id = EXCLUDED.account_id,
                 category_id = EXCLUDED.category_id,
+                transaction_type = EXCLUDED.transaction_type,
                 amount_cents = EXCLUDED.amount_cents,
                 posted_on = EXCLUDED.posted_on,
                 description = EXCLUDED.description;
@@ -156,6 +169,7 @@ class ExpenseDAOImpl(ExpenseDAO):
                 expense.user_id,
                 expense.account_id,
                 expense.category_id,
+                expense.transaction_type,
                 expense.amount_cents,
                 expense.posted_on,
                 expense.description,
@@ -183,6 +197,7 @@ class ExpenseDAOImpl(ExpenseDAO):
             FROM expenses
             WHERE user_id = %s
               AND category_id = %s
+              AND transaction_type = 'expense'
               AND posted_on >= %s
               AND posted_on <= %s;
             """,
@@ -225,5 +240,6 @@ class InMemoryExpenseDAO(ExpenseDAO):
             for e in self._store.values()
             if e.user_id == user_id
             and e.category_id == category_id
+            and e.transaction_type == "expense"
             and start_date <= e.posted_on <= end_date
         )

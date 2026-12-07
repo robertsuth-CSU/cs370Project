@@ -1,4 +1,4 @@
-# Service layer for Expense creation, lookup, editing, and deletion.
+# Service layer for Expense & Income transaction creation, lookup, editing, and deletion.
 
 from datetime import date
 from decimal import Decimal
@@ -9,7 +9,7 @@ from backend.backend2.models import DEFAULT_USER_ID, Expense, Money
 
 
 class ExpenseService:
-    """Business logic layer for Expense operations."""
+    """Business logic layer for Expense/Income operations."""
 
     def __init__(self, expenseDAO: ExpenseDAO):
         self.expenseDAO = expenseDAO
@@ -48,6 +48,7 @@ class ExpenseService:
         category_id: int,
         posted_on: date | str,
         description: str = "",
+        transaction_type: str = "expense",
         amount_cents: int | None = None,
         amount_dollars: float | int | str | Decimal | None = None,
         user_id: str | None = None,
@@ -56,6 +57,7 @@ class ExpenseService:
             user_id=self._resolve_user_id(user_id),
             account_id=account_id,
             category_id=category_id,
+            transaction_type=transaction_type,
             amount_cents=self._resolve_amount_cents(amount_cents, amount_dollars),
             posted_on=self._parse_posted_on(posted_on),
             description=description,
@@ -75,6 +77,7 @@ class ExpenseService:
         expense_id: UUID,
         account_id: int | None = None,
         category_id: int | None = None,
+        transaction_type: str | None = None,
         posted_on: date | str | None = None,
         description: str | None = None,
         amount_cents: int | None = None,
@@ -94,6 +97,9 @@ class ExpenseService:
             user_id=existing.user_id,
             account_id=account_id if account_id is not None else existing.account_id,
             category_id=category_id if category_id is not None else existing.category_id,
+            transaction_type=(
+                transaction_type if transaction_type is not None else existing.transaction_type
+            ),
             amount_cents=updated_cents,
             posted_on=(
                 existing.posted_on if posted_on is None else self._parse_posted_on(posted_on)
