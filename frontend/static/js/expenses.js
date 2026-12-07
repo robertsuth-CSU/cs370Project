@@ -3,23 +3,12 @@ const SAMPLE_ACCOUNTS = [
     { account_id: 8, name: "Savings" },
 ];
 
-const SAMPLE_INCOME = [
-    {
-        transaction_id: "sample-inc-1",
-        transaction_type: "income",
-        account_id: 7,
-        category_id: 1,
-        amount_cents: 250000,
-        posted_on: "2026-11-01",
-        description: "Monthly paycheck",
-    },
-];
-
-let liveExpenses = [];
+let liveTransactions = [];
 let liveCategories = [];
 
 const accountDropdown = document.getElementById("account_id");
 const categoryDropdown = document.getElementById("category_id");
+const newCategoryInput = document.getElementById("new_category_name");
 const expenseList = document.getElementById("expense-list");
 const monthSelector = document.getElementById("expense-month");
 
@@ -46,16 +35,15 @@ const errorMessage = document.getElementById("error-message");
 const transactionType = document.getElementById("transaction-type");
 
 function getCombinedTransactions() {
-    const mappedExpenses = liveExpenses.map((exp) => ({
-        transaction_id: String(exp.expense_id),
-        transaction_type: "expense",
-        account_id: Number(exp.account_id),
-        category_id: Number(exp.category_id),
-        amount_cents: Number(exp.amount_cents),
-        posted_on: exp.posted_on,
-        description: exp.description || "",
+    return liveTransactions.map((tx) => ({
+        transaction_id: String(tx.expense_id),
+        transaction_type: tx.transaction_type || "expense",
+        account_id: Number(tx.account_id),
+        category_id: Number(tx.category_id),
+        amount_cents: Number(tx.amount_cents),
+        posted_on: tx.posted_on,
+        description: tx.description || "",
     }));
-    return [...mappedExpenses, ...SAMPLE_INCOME];
 }
 
 function loadAccounts() {
@@ -70,7 +58,7 @@ function loadAccounts() {
 
 function loadCategories() {
     const previous = categoryDropdown.value;
-    categoryDropdown.innerHTML = `<option value="">Select a category</option>`;
+    categoryDropdown.innerHTML = `<option value="">Select an existing category</option>`;
     liveCategories.forEach((category) => {
         const option = document.createElement("option");
         option.value = category.category_id;
@@ -154,17 +142,12 @@ function displayTransactions() {
             <div class="transaction-date">${t.posted_on}</div>
             <strong class="transaction-amount">${sign}$${amount}</strong>
             <div class="transaction-actions">
-                ${
-                    isIncome
-                        ? ""
-                        : `
                 <button type="button" class="edit-transaction" data-id="${t.transaction_id}">
                     Edit
                 </button>
                 <button type="button" class="delete-transaction" data-id="${t.transaction_id}">
                     Delete
-                </button>`
-                }
+                </button>
             </div>
         `;
         expenseList.appendChild(row);
@@ -180,16 +163,19 @@ async function refreshExpensesPage() {
         getExpenses(""),
         fetchCategories(),
     ]);
-    liveExpenses = expData.expenses || [];
+    liveTransactions = expData.expenses || [];
     liveCategories = cats || [];
     loadCategories();
     displaySummary();
     displayTransactions();
 }
 
+const today = new Date();
+monthSelector.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
 loadAccounts();
 refreshExpensesPage().catch((err) => {
-    errorMessage.textContent = err.message || "Failed to load expenses.";
+    errorMessage.textContent = err.message || "Failed to load transactions.";
 });
 
 monthSelector.addEventListener("change", function () {
@@ -216,7 +202,8 @@ transactionForm.addEventListener("submit", async function (event) {
 
     const type = transactionType.value;
     const accountId = Number(accountDropdown.value);
-    const categoryId = Number(categoryDropdown.value);
+    const categoryId = categoryDropdown.value;
+    const newCategoryName = newCategoryInput.value.trim();
     const amountText = document.getElementById("amount_text").value.trim();
     const postedOn = document.getElementById("posted_on").value;
     const description = document.getElementById("description").value.trim();
@@ -226,28 +213,29 @@ transactionForm.addEventListener("submit", async function (event) {
         return;
     }
 
-    if (!accountId || !categoryId || !postedOn) {
-        errorMessage.textContent = "Please choose an account, category, and date.";
+    if (!accountId || !postedOn) {
+        errorMessage.textContent = "Please choose an account and date.";
+        return;
+    }
+
+    if (categoryId === "" && newCategoryName === "") {
+        errorMessage.textContent = "Please select an existing category or enter a new category name.";
         return;
     }
 
     const amountCents = Math.round(Number(amountText) * 100);
     const payload = {
+        transaction_type: type,
         account_id: accountId,
-        category_id: categoryId,
+        category_id: categoryId !== "" ? Number(categoryId) : null,
+        new_category_name: newCategoryName,
         amount_cents: amountCents,
         posted_on: postedOn,
         description,
     };
 
     try {
-        if (type === "income") {
-            SAMPLE_INCOME.push({
-                transaction_id: `sample-inc-${Date.now()}`,
-                transaction_type: "income",
-                ...payload,
-            });
-        } else if (editingTransactionId !== null) {
+        if (editingTransactionId !== null) {
             await updateExpense(editingTransactionId, payload);
             editingTransactionId = null;
             transactionSubmit.textContent = "Add Transaction";
@@ -269,20 +257,21 @@ transactionForm.addEventListener("submit", async function (event) {
 expenseList.addEventListener("click", async function (event) {
     const editButton = event.target.closest(".edit-transaction");
     if (editButton) {
-        const expId = editButton.dataset.id;
-        const expense = liveExpenses.find((item) => String(item.expense_id) === expId);
-        if (!expense) {
+        const txId = editButton.dataset.id;
+        const tx = liveTransactions.find((item) => String(item.expense_id) === txId);
+        if (!tx) {
             return;
         }
 
-        editingTransactionId = expId;
+        editingTransactionId = txId;
         transactionSubmit.textContent = "Save Changes";
-        transactionType.value = "expense";
-        accountDropdown.value = String(expense.account_id);
-        categoryDropdown.value = String(expense.category_id);
-        document.getElementById("amount_text").value = (expense.amount_cents / 100).toFixed(2);
-        document.getElementById("posted_on").value = expense.posted_on;
-        document.getElementById("description").value = expense.description || "";
+        transactionType.value = tx.transaction_type || "expense";
+        accountDropdown.value = String(tx.account_id);
+        categoryDropdown.value = String(tx.category_id);
+        newCategoryInput.value = "";
+        document.getElementById("amount_text").value = (tx.amount_cents / 100).toFixed(2);
+        document.getElementById("posted_on").value = tx.posted_on;
+        document.getElementById("description").value = tx.description || "";
         transactionFormSection.hidden = false;
         transactionFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
         return;

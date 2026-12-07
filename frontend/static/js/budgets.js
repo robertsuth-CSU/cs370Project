@@ -6,7 +6,9 @@ const formHeading = document.getElementById("form-heading");
 const budgetSubmit = document.getElementById("budget-submit");
 const cancelEdit = document.getElementById("cancel-edit");
 
+const budgetNameInput = document.getElementById("budget_name");
 const categorySelect = document.getElementById("category_id");
+const newCategoryInput = document.getElementById("new_category_name");
 const budgetLimit = document.getElementById("limit_text");
 const budgetPeriod = document.getElementById("period");
 
@@ -97,6 +99,11 @@ function getBudgetSpendingForSelection(budget) {
 function displayBudgets() {
     budgetList.innerHTML = "";
 
+    if (currentBudgets.length === 0) {
+        budgetList.innerHTML = "<p>No budgets created yet.</p>";
+        return;
+    }
+
     currentBudgets.forEach((budget) => {
         const spentCents =
             typeof budget.spent_cents === "number"
@@ -122,11 +129,13 @@ function displayBudgets() {
         }
 
         const safeId = String(budget.budget_id).replace(/'/g, "\\'");
+        const title = budget.name || budget.category_name || "Untitled Budget";
+        const catLabel = budget.category_name || "Uncategorized";
 
         budgetList.innerHTML += `
             <div class="budget-card">
-                <h3>${budget.category_name || budget.name}</h3>
-                <p>Period: ${budget.period}</p>
+                <h3>${title}</h3>
+                <p>Category: <strong>${catLabel}</strong> · Period: ${budget.period}</p>
 
                 <div class="budget-card-amounts">
                     <div>
@@ -202,7 +211,7 @@ function displayMonthlyOverview() {
 
 function displayCategories() {
     const previousValue = categorySelect.value;
-    categorySelect.innerHTML = `<option value="">Select a category</option>`;
+    categorySelect.innerHTML = `<option value="">Select an existing category</option>`;
     currentCategories.forEach((category) => {
         const option = document.createElement("option");
         option.value = category.category_id;
@@ -222,9 +231,11 @@ function editBudget(budgetId) {
         return;
     }
 
+    budgetNameInput.value = budget.name || budget.category_name || "";
     if (budget.category_id != null) {
         categorySelect.value = String(budget.category_id);
     }
+    newCategoryInput.value = "";
     budgetLimit.value = (budget.limit_cents / 100).toFixed(2);
     budgetPeriod.value = budget.period;
 
@@ -278,15 +289,22 @@ budgetForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const budget = {
+        name: budgetNameInput.value.trim(),
         category_id: categorySelect.value,
+        new_category_name: newCategoryInput.value.trim(),
         limit_text: budgetLimit.value,
         period: budgetPeriod.value,
     };
 
     budgetError.textContent = "";
 
-    if (budget.category_id === "") {
-        budgetError.textContent = "Please select a spending category.";
+    if (!budget.name) {
+        budgetError.textContent = "Please enter a budget name.";
+        return;
+    }
+
+    if (budget.category_id === "" && budget.new_category_name === "") {
+        budgetError.textContent = "Please select an existing category or enter a new category name.";
         return;
     }
 
