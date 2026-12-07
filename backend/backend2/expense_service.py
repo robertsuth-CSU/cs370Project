@@ -1,11 +1,12 @@
 # Service layer for Expense creation, lookup, editing, and deletion.
 
 from datetime import date
+import re
 from decimal import Decimal
 from uuid import UUID
 
 from backend.backend2.expense_dao import ExpenseDAO
-from backend.backend2.models import DEFAULT_USER_ID, Expense, Money
+from backend.backend2.models import Expense, Money, owner_id
 
 
 class ExpenseService:
@@ -14,17 +15,14 @@ class ExpenseService:
     def __init__(self, expenseDAO: ExpenseDAO):
         self.expenseDAO = expenseDAO
 
-    def _resolve_user_id(self, user_id: str | None) -> str:
-        resolved = (user_id or DEFAULT_USER_ID).strip()
-        if not resolved:
-            raise ValueError("user_id cannot be empty.")
-        return resolved
-
     def _parse_posted_on(self, posted_on: date | str) -> date:
-        if isinstance(posted_on, date):
+        if type(posted_on) is date:
             return posted_on
-        if isinstance(posted_on, str):
-            return date.fromisoformat(posted_on.strip())
+        if isinstance(posted_on, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", posted_on.strip()):
+            try:
+                return date.fromisoformat(posted_on.strip())
+            except ValueError as exc:
+                raise ValueError("posted_on must be a valid calendar date.") from exc
         raise ValueError("posted_on must be a date or ISO YYYY-MM-DD string.")
 
     def _resolve_amount_cents(
@@ -32,6 +30,8 @@ class ExpenseService:
         amount_cents: int | None = None,
         amount_dollars: float | int | str | Decimal | None = None,
     ) -> int:
+        if amount_cents is not None and amount_dollars is not None:
+            raise ValueError("Provide one amount, not both cents and dollars.")
         if amount_cents is not None:
             if isinstance(amount_cents, bool) or not isinstance(amount_cents, int) or amount_cents <= 0:
                 raise ValueError("amount_cents must be a positive integer.")
@@ -53,7 +53,7 @@ class ExpenseService:
         user_id: str | None = None,
     ) -> Expense:
         expense = Expense(
-            user_id=self._resolve_user_id(user_id),
+            user_id=owner_id(user_id),
             account_id=account_id,
             category_id=category_id,
             amount_cents=self._resolve_amount_cents(amount_cents, amount_dollars),
@@ -63,11 +63,14 @@ class ExpenseService:
         self.expenseDAO.save(expense)
         return expense
 
-    def getExpense(self, expense_id: UUID) -> Expense | None:
-        return self.expenseDAO.findById(expense_id)
+    def getExpense(self, expense_id: UUID, *, user_id: str | None = None) -> Expense | None:
+        item = self.expenseDAO.findById(expense_id)
+        if item is not None and user_id is not None and item.user_id != owner_id(user_id):
+            return None
+        return item
 
     def listExpenses(self, user_id: str | None = None) -> list[Expense]:
-        scoped_user = user_id.strip() if user_id else None
+        scoped_user = owner_id(user_id) if user_id is not None else None
         return self.expenseDAO.listAll(user_id=scoped_user)
 
     def editExpense(
@@ -79,8 +82,10 @@ class ExpenseService:
         description: str | None = None,
         amount_cents: int | None = None,
         amount_dollars: float | int | str | Decimal | None = None,
+        *,
+        user_id: str | None = None,
     ) -> Expense:
-        existing = self.expenseDAO.findById(expense_id)
+        existing = self.getExpense(expense_id, user_id=user_id)
         if existing is None:
             raise ValueError(f"Expense not found: {expense_id}")
 
@@ -103,5 +108,7 @@ class ExpenseService:
         self.expenseDAO.save(updated)
         return updated
 
-    def deleteExpense(self, expense_id: UUID) -> None:
+    def deleteExpense(self, expense_id: UUID, *, user_id: str | None = None) -> None:
+        if self.getExpense(expense_id, user_id=user_id) is None:
+            raise ValueError("Expense not found.")
         self.expenseDAO.delete(expense_id)

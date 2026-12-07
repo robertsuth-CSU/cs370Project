@@ -1,12 +1,12 @@
 from datetime import date
-from decimal import Decimal
+from decimal import InvalidOperation
 from pathlib import Path
 from uuid import UUID
 
 from flask import Flask, jsonify, render_template, request
 
 from backend.backend2.budget_dao import BudgetDAOImpl
-from backend.backend2.budget_service import BudgetService
+from backend.backend2.budget_service import BudgetService, DuplicateBudgetError
 from backend.backend2.db import DatabaseConnection
 from backend.backend2.expense_dao import ExpenseDAOImpl
 from backend.backend2.expense_service import ExpenseService
@@ -15,6 +15,7 @@ from backend.backend2.models import (
     BudgetItem,
     Category,
     Money,
+    clean_text,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +26,34 @@ app = Flask(
     static_folder=str(REPO_ROOT / "frontend" / "static"),
     static_url_path="/static",
 )
+
+
+@app.errorhandler(DuplicateBudgetError)
+def duplicate_budget(exc):
+    return jsonify({"error": {"message": str(exc)}}), 409
+
+
+@app.errorhandler(ValueError)
+@app.errorhandler(InvalidOperation)
+def invalid_input(exc):
+    return jsonify({"error": {"message": str(exc) if isinstance(exc, ValueError) else "Invalid amount."}}), 422
+
+
+def _payload():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        raise ValueError("Send a JSON object.")
+    return body
+
+
+def _positive_int(value, field):
+    if type(value) is int and value > 0:
+        return value
+    if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 10:
+        number = int(value)
+        if number > 0:
+            return number
+    raise ValueError(f"{field} must be a positive integer.")
 
 
 def _get_user_id() -> str:
@@ -64,13 +93,18 @@ def api_get_budgets():
     user_id = _get_user_id()
     with DatabaseConnection() as conn:
         b_service, e_service = _make_services(conn)
-        budgets = [b.to_dict() for b in b_service.listBudgets(user_id=user_id)]
+        selected_date = request.args.get("reference_date")
+        overview = b_service.getOverview(
+            user_id,
+            date.fromisoformat(selected_date) if selected_date else date.today(),
+            request.args.get("period", "Monthly"),
+        )
         categories = conn.query(
             "SELECT category_id, name FROM categories ORDER BY category_id ASC;"
         )
         expenses = [e.to_dict() for e in e_service.listExpenses(user_id=user_id)]
     return jsonify({
-        "budgets": budgets,
+        **overview,
         "categories": categories,
         "expenses": expenses,
     })
@@ -78,15 +112,15 @@ def api_get_budgets():
 
 @app.post("/api/budgets")
 def api_create_budget():
-    payload = request.get_json(force=True) or {}
+    payload = _payload()
     user_id = _get_user_id()
-    category_id = int(payload["category_id"])
-    period = (payload.get("period") or "Monthly").strip()
+    category_id = _positive_int(payload.get("category_id"), "category_id")
+    period = clean_text(payload.get("period", "Monthly"), "Period", 20)
 
     if payload.get("limit_cents") is not None:
-        money = Money(cents=int(payload["limit_cents"]))
+        money = Money(cents=_positive_int(payload["limit_cents"], "limit_cents"))
     else:
-        money = Money.from_dollars(Decimal(str(payload["limit_text"])))
+        money = Money.from_dollars(payload.get("limit_text"))
 
     with DatabaseConnection() as conn:
         b_service, _ = _make_services(conn)
@@ -102,12 +136,12 @@ def api_create_budget():
             category_id=int(cat_rows[0]["category_id"]),
         )
         created = b_service.createBudget(
-            name=(payload.get("name") or cat.name).strip(),
+            name=payload.get("name", cat.name),
             period=period,
             items=[
                 BudgetItem(
                     amount=money,
-                    description=(payload.get("description") or "").strip(),
+                    description=payload.get("description", ""),
                     category=cat,
                 )
             ],
@@ -118,7 +152,7 @@ def api_create_budget():
 
 @app.put("/api/budgets/<budget_id>")
 def api_update_budget(budget_id: str):
-    payload = request.get_json(force=True) or {}
+    payload = _payload()
     uid = UUID(budget_id)
 
     with DatabaseConnection() as conn:
@@ -127,11 +161,11 @@ def api_update_budget(budget_id: str):
         if existing is None:
             return jsonify({"error": {"message": "Budget not found."}}), 404
 
-        if payload.get("period"):
-            existing.period = str(payload["period"]).strip()
+        if "period" in payload:
+            existing.period = clean_text(payload["period"], "Period", 20)
 
         cat_id = (
-            int(payload["category_id"])
+            _positive_int(payload.get("category_id"), "category_id")
             if payload.get("category_id") is not None and str(payload["category_id"]) != ""
             else None
         )
@@ -148,27 +182,29 @@ def api_update_budget(budget_id: str):
                 name=cat_rows[0]["name"],
                 category_id=int(cat_rows[0]["category_id"]),
             )
+        elif cat_id is not None:
+            return jsonify({"error": {"message": "Category not found."}}), 400
         elif existing.items:
             resolved_cat = existing.items[0].category
         else:
             resolved_cat = Category(name=existing.name)
 
         if payload.get("limit_cents") is not None:
-            new_money = Money(cents=int(payload["limit_cents"]))
+            new_money = Money(cents=_positive_int(payload["limit_cents"], "limit_cents"))
         elif payload.get("limit_text") is not None and str(payload["limit_text"]).strip() != "":
-            new_money = Money.from_dollars(Decimal(str(payload["limit_text"])))
+            new_money = Money.from_dollars(payload.get("limit_text"))
         else:
             new_money = existing.total() if existing.total().cents > 0 else Money(cents=100)
 
         desc = (
-            payload["description"].strip()
-            if payload.get("description") is not None
+            payload["description"]
+            if "description" in payload
             else (existing.items[0].description if existing.items else "")
         )
         existing.items = [
             BudgetItem(amount=new_money, description=desc, category=resolved_cat)
         ]
-        existing.name = (payload.get("name") or resolved_cat.name).strip()
+        existing.name = payload.get("name", resolved_cat.name)
 
         updated = b_service.updateBudget(existing)
     return jsonify({"budget": updated.to_dict()})
@@ -199,24 +235,24 @@ def api_list_expenses():
 
 @app.post("/api/expenses")
 def api_create_expense():
-    payload = request.get_json(force=True) or {}
+    payload = _payload()
     user_id = _get_user_id()
-    posted_on = (payload.get("posted_on") or date.today().isoformat()).strip()
+    posted_on = payload.get("posted_on")
 
     with DatabaseConnection() as conn:
         _, e_service = _make_services(conn)
         created = e_service.createExpense(
-            account_id=int(payload["account_id"]),
-            category_id=int(payload["category_id"]),
+            account_id=_positive_int(payload.get("account_id"), "account_id"),
+            category_id=_positive_int(payload.get("category_id"), "category_id"),
             posted_on=posted_on,
-            description=(payload.get("description") or "").strip(),
+            description=payload.get("description", ""),
             amount_cents=(
-                int(payload["amount_cents"])
+                _positive_int(payload.get("amount_cents"), "amount_cents")
                 if payload.get("amount_cents") is not None
                 else None
             ),
             amount_dollars=(
-                Decimal(str(payload["amount_text"]))
+                payload["amount_text"]
                 if payload.get("amount_text") is not None
                 else None
             ),
@@ -227,7 +263,7 @@ def api_create_expense():
 
 @app.put("/api/expenses/<expense_id>")
 def api_update_expense(expense_id: str):
-    payload = request.get_json(force=True) or {}
+    payload = _payload()
     eid = UUID(expense_id)
 
     with DatabaseConnection() as conn:
@@ -238,32 +274,28 @@ def api_update_expense(expense_id: str):
         updated = e_service.editExpense(
             expense_id=eid,
             account_id=(
-                int(payload["account_id"])
+                _positive_int(payload.get("account_id"), "account_id")
                 if payload.get("account_id") is not None
                 else None
             ),
             category_id=(
-                int(payload["category_id"])
+                _positive_int(payload.get("category_id"), "category_id")
                 if payload.get("category_id") is not None
                 else None
             ),
             posted_on=(
-                str(payload["posted_on"]).strip()
-                if payload.get("posted_on")
-                else None
+                payload["posted_on"] if "posted_on" in payload else None
             ),
             description=(
-                str(payload["description"]).strip()
-                if payload.get("description") is not None
-                else None
+                payload["description"] if "description" in payload else None
             ),
             amount_cents=(
-                int(payload["amount_cents"])
+                _positive_int(payload.get("amount_cents"), "amount_cents")
                 if payload.get("amount_cents") is not None
                 else None
             ),
             amount_dollars=(
-                Decimal(str(payload["amount_text"]))
+                payload["amount_text"]
                 if payload.get("amount_text") is not None
                 else None
             ),

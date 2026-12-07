@@ -9,6 +9,23 @@ from uuid import UUID, uuid4
 
 ALLOWED_PERIODS = ("Weekly", "Monthly", "Yearly")
 DEFAULT_USER_ID = "default_user"
+MAX_STORED_CENTS = 2_147_483_647  # PostgreSQL INTEGER used for individual amounts
+
+
+def owner_id(value: str | None = None) -> str:
+    if value is None:
+        return DEFAULT_USER_ID
+    return clean_text(value, "user_id", 64)
+
+
+def clean_text(value: str, field_name: str, max_length: int, *, required: bool = True) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} must be text.")
+    cleaned = value.strip()
+    if (required and not cleaned) or len(cleaned) > max_length:
+        message = f"{field_name} must be between 1 and {max_length} characters." if required else f"{field_name} must be at most {max_length} characters."
+        raise ValueError(message)
+    return cleaned
 
 
 @dataclass(frozen=True)
@@ -23,7 +40,7 @@ class Money:
             raise ValueError("Money cents cannot be negative.")
 
     @classmethod
-    def from_dollars(cls, value: float | int | str, currency: str = "USD") -> "Money":
+    def from_dollars(cls, value: float | int | str | Decimal, currency: str = "USD") -> "Money":
         if isinstance(value, bool):
             raise ValueError("Dollar amount cannot be a boolean.")
         try:
@@ -32,9 +49,12 @@ class Money:
             raise ValueError(f"Invalid dollar amount: {value}") from exc
         if not dec.is_finite():
             raise ValueError("Dollar amount must be finite.")
-        cents = int((dec * Decimal("100")).quantize(Decimal("1")))
-        if cents <= 0:
-            raise ValueError("Amount must be greater than $0.00.")
+        if not Decimal(0) < dec <= Decimal(MAX_STORED_CENTS) / 100:
+            raise ValueError("Amount must be between $0.01 and $21,474,836.47.")
+        # int truncates. Comparing back to the original prevents silent rounding.
+        cents = int(dec * 100)
+        if Decimal(cents) / 100 != dec:
+            raise ValueError("Amount must have at most two decimal places.")
         return cls(cents=cents, currency=currency)
 
     def to_dollars(self) -> Decimal:
@@ -47,6 +67,8 @@ class DateRange:
     end: date
 
     def __post_init__(self) -> None:
+        if type(self.start) is not date or type(self.end) is not date:
+            raise ValueError("Date range start and end must be dates.")
         if self.end < self.start:
             raise ValueError("End date cannot be earlier than start date.")
 
@@ -57,10 +79,9 @@ class Category:
     category_id: int | None = None
 
     def __post_init__(self) -> None:
-        cleaned = self.name.strip()
-        if not cleaned or len(cleaned) > 50:
-            raise ValueError("Category name must be between 1 and 50 characters.")
-        object.__setattr__(self, "name", cleaned)
+        object.__setattr__(self, "name", clean_text(self.name, "Category name", 50))
+        if self.category_id is not None and (type(self.category_id) is not int or self.category_id <= 0):
+            raise ValueError("category_id must be a positive integer.")
 
 
 @dataclass
@@ -70,9 +91,14 @@ class BudgetItem:
     category: Category
 
     def __post_init__(self) -> None:
-        if self.amount.cents <= 0:
-            raise ValueError("BudgetItem amount must be greater than 0 cents.")
-        self.description = self.description.strip()
+        self.validate()
+
+    def validate(self) -> None:
+        if not isinstance(self.amount, Money) or not 0 < self.amount.cents <= MAX_STORED_CENTS:
+            raise ValueError("Budget item must have a positive amount within the supported range.")
+        if not isinstance(self.category, Category):
+            raise ValueError("Budget item needs a valid category.")
+        self.description = clean_text(self.description, "Description", 255, required=False)
 
     def calculateBalanceImpact(self) -> int:
         return -self.amount.cents
@@ -89,18 +115,30 @@ class Budget:
     items: list[BudgetItem] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        cleaned_name = self.name.strip()
-        if not cleaned_name or len(cleaned_name) > 100:
-            raise ValueError("Budget name must be between 1 and 100 characters.")
+        self.validate()
+
+    def validate(self) -> None:
+        self.name = clean_text(self.name, "Budget name", 100)
         if self.period not in ALLOWED_PERIODS:
             raise ValueError(f"Period must be one of {ALLOWED_PERIODS}.")
-        cleaned_user = self.user_id.strip()
-        if not cleaned_user:
-            raise ValueError("user_id cannot be empty.")
-        if isinstance(self.spent_cents, bool) or self.spent_cents < 0:
+        self.user_id = owner_id(self.user_id)
+        if type(self.spent_cents) is not int or self.spent_cents < 0:
             raise ValueError("spent_cents must be a non-negative integer.")
-        self.name = cleaned_name
-        self.user_id = cleaned_user
+        if self.date_range is not None and not isinstance(self.date_range, DateRange):
+            raise ValueError("Budget date range must be a DateRange.")
+        ids, names = set(), set()
+        if not isinstance(self.items, list):
+            raise ValueError("Budget items must be a list.")
+        for item in self.items:
+            if not isinstance(item, BudgetItem):
+                raise ValueError("Expected a BudgetItem instance.")
+            item.validate()
+            cid, name = item.category.category_id, item.category.name.casefold()
+            if name in names or (cid is not None and cid in ids):
+                raise ValueError(f"Duplicate category in budget: '{item.category.name}'")
+            names.add(name)
+            if cid is not None:
+                ids.add(cid)
 
     def addItem(self, item: BudgetItem) -> None:
         if not isinstance(item, BudgetItem):
@@ -150,15 +188,12 @@ class Expense:
             raise ValueError("account_id must be a positive integer.")
         if isinstance(self.category_id, bool) or not isinstance(self.category_id, int) or self.category_id <= 0:
             raise ValueError("category_id must be a positive integer.")
-        if isinstance(self.amount_cents, bool) or not isinstance(self.amount_cents, int) or self.amount_cents <= 0:
-            raise ValueError("amount_cents must be a positive integer.")
-        if not isinstance(self.posted_on, date):
-            raise ValueError("posted_on must be a datetime.date instance.")
-        cleaned_user = self.user_id.strip()
-        if not cleaned_user:
-            raise ValueError("user_id cannot be empty.")
-        self.user_id = cleaned_user
-        self.description = self.description.strip()
+        if isinstance(self.amount_cents, bool) or not isinstance(self.amount_cents, int) or not 0 < self.amount_cents <= MAX_STORED_CENTS:
+            raise ValueError("amount_cents must be a positive integer within the supported range.")
+        if type(self.posted_on) is not date:
+            raise ValueError("posted_on must be a calendar date.")
+        self.user_id = owner_id(self.user_id)
+        self.description = clean_text(self.description, "Description", 255, required=False)
 
     def to_dict(self) -> dict[str, Any]:
         return {
