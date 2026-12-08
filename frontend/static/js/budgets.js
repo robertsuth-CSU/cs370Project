@@ -29,6 +29,20 @@ let currentBudgets = [];
 let currentCategories = [];
 let currentExpenses = [];
 
+function formatMoney(cents) {
+    const num = Number(cents) || 0;
+    const absStr = (Math.abs(num) / 100).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+    return `${num < 0 ? "-" : ""}$${absStr}`;
+}
+
+function parseDollarInput(rawValue) {
+    const cleaned = String(rawValue || "").replace(/,/g, "").trim();
+    return Number(cleaned);
+}
+
 function updateOverviewPeriod() {
     const period = overviewPeriod.value;
 
@@ -114,9 +128,9 @@ function displayBudgets() {
                 ? budget.remaining_cents
                 : budget.limit_cents - spentCents;
 
-        const limit = (budget.limit_cents / 100).toFixed(2);
-        const spent = (spentCents / 100).toFixed(2);
-        const remaining = (remainingCents / 100).toFixed(2);
+        const limit = formatMoney(budget.limit_cents);
+        const spent = formatMoney(spentCents);
+        const remaining = formatMoney(remainingCents);
 
         const spendingPercentage =
             budget.limit_cents > 0 ? (spentCents / budget.limit_cents) * 100 : 0;
@@ -140,15 +154,15 @@ function displayBudgets() {
                 <div class="budget-card-amounts">
                     <div>
                         <span>Spent</span>
-                        <strong>$${spent}</strong>
+                        <strong>${spent}</strong>
                     </div>
                     <div>
                         <span>Budget Limit</span>
-                        <strong>$${limit}</strong>
+                        <strong>${limit}</strong>
                     </div>
                     <div>
                         <span>Remaining</span>
-                        <strong>$${remaining}</strong>
+                        <strong>${remaining}</strong>
                     </div>
                 </div>
 
@@ -191,10 +205,10 @@ function displayMonthlyOverview() {
     const percentage =
         totalBudget > 0 ? Math.min((totalSpent / totalBudget) * 100, 100) : 0;
 
-    monthlySpent.textContent = "$" + (totalSpent / 100).toFixed(2);
-    monthlySpentTotal.textContent = "$" + (totalSpent / 100).toFixed(2);
-    monthlyBudgetTotal.textContent = "$" + (totalBudget / 100).toFixed(2);
-    monthlyRemaining.textContent = "$" + (remaining / 100).toFixed(2);
+    monthlySpent.textContent = formatMoney(totalSpent);
+    monthlySpentTotal.textContent = formatMoney(totalSpent);
+    monthlyBudgetTotal.textContent = formatMoney(totalBudget);
+    monthlyRemaining.textContent = formatMoney(remaining);
 
     monthlySpendingChart.style.background = `conic-gradient(#D9A62E ${percentage}%, #EDE7D8 ${percentage}% 100%)`;
 
@@ -288,11 +302,12 @@ overviewPeriod.addEventListener("change", function () {
 budgetForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
+    const cleanedLimit = budgetLimit.value.replace(/,/g, "").trim();
     const budget = {
         name: budgetNameInput.value.trim(),
         category_id: categorySelect.value,
         new_category_name: newCategoryInput.value.trim(),
-        limit_text: budgetLimit.value,
+        limit_text: cleanedLimit,
         period: budgetPeriod.value,
     };
 
@@ -313,12 +328,8 @@ budgetForm.addEventListener("submit", async function (event) {
         return;
     }
 
-    const limit = Number(budget.limit_text);
-    if (
-        budget.limit_text.trim() === "" ||
-        !Number.isFinite(limit) ||
-        limit <= 0
-    ) {
+    const limit = parseDollarInput(cleanedLimit);
+    if (cleanedLimit === "" || !Number.isFinite(limit) || limit <= 0) {
         budgetError.textContent = "Please enter a valid budget limit.";
         return;
     }

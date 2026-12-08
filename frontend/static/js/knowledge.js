@@ -2,33 +2,35 @@ const knowledgeList = document.getElementById("knowledge-list");
 const knowledgeStatus = document.getElementById("knowledge-status");
 const knowledgeError = document.getElementById("knowledge-error");
 
-function getExcerpt(text, maxLen = 110) {
-    const cleaned = (text || "").trim();
-    if (cleaned.length <= maxLen) {
-        return cleaned;
-    }
-    return `${cleaned.slice(0, maxLen).trimEnd()}...`;
-}
+const searchForm = document.getElementById("knowledge-search-form");
+const searchInput = document.getElementById("knowledge-search-input");
+const sourceFilter = document.getElementById("knowledge-source-filter");
+const resetBtn = document.getElementById("knowledge-reset-btn");
 
 function renderArticles(articles) {
     knowledgeList.innerHTML = "";
 
-    if (!articles || articles.length === 0) {
-        knowledgeList.innerHTML = "<p>No financial articles available right now.</p>";
+    const selectedSource = sourceFilter.value;
+    const filtered = (articles || []).filter(
+        (article) => selectedSource === "all" || article.source === selectedSource
+    );
+
+    if (filtered.length === 0) {
+        knowledgeList.innerHTML = "<p>No matching financial articles found. Try another search term.</p>";
         return;
     }
 
     const controls = document.createElement("div");
     controls.style.marginBottom = "16px";
     controls.innerHTML = `
-        <button type="button" id="toggle-all-articles">Expand All</button>
+        <button type="button" id="toggle-all-articles">Expand All Full Articles</button>
     `;
     knowledgeList.appendChild(controls);
 
-    articles.forEach((article, idx) => {
-        const fullText = article.contents || "";
-        const previewText = getExcerpt(fullText);
-        const hasMore = fullText.length > previewText.length;
+    filtered.forEach((article, idx) => {
+        const summaryText = article.contents || "";
+        const fullText = article.full_contents || summaryText;
+        const canExpand = fullText.length > summaryText.length || Boolean(article.url);
 
         const card = document.createElement("article");
         card.className = "budget-card";
@@ -37,10 +39,17 @@ function renderArticles(articles) {
         card.innerHTML = `
             <h3>${article.title}</h3>
             <small>Source: ${article.source || "FIN Guide"}</small>
-            <p class="article-body">${hasMore ? previewText : fullText}</p>
+            <p class="article-body">${summaryText}</p>
+            <div class="article-extra" style="display: none; margin-top: 10px;">
+                ${
+                    article.url
+                        ? `<p><a href="${article.url}" target="_blank" rel="noopener noreferrer">Open Original Reference</a></p>`
+                        : ""
+                }
+            </div>
             ${
-                hasMore
-                    ? `<button type="button" class="toggle-article-btn" data-index="${idx}">Read More</button>`
+                canExpand
+                    ? `<button type="button" class="toggle-article-btn" data-index="${idx}" style="margin-top: 10px;">Read Full Article</button>`
                     : ""
             }
         `;
@@ -50,9 +59,13 @@ function renderArticles(articles) {
             toggleBtn.addEventListener("click", () => {
                 const isExpanded = card.dataset.expanded === "true";
                 const bodyEl = card.querySelector(".article-body");
+                const extraEl = card.querySelector(".article-extra");
                 card.dataset.expanded = String(!isExpanded);
-                bodyEl.textContent = !isExpanded ? fullText : previewText;
-                toggleBtn.textContent = !isExpanded ? "Show Less" : "Read More";
+                bodyEl.textContent = !isExpanded ? fullText : summaryText;
+                if (extraEl) {
+                    extraEl.style.display = !isExpanded ? "block" : "none";
+                }
+                toggleBtn.textContent = !isExpanded ? "Show Summary" : "Read Full Article";
             });
         }
 
@@ -66,39 +79,58 @@ function renderArticles(articles) {
         const cards = knowledgeList.querySelectorAll("article.budget-card");
         cards.forEach((card, idx) => {
             const bodyEl = card.querySelector(".article-body");
+            const extraEl = card.querySelector(".article-extra");
             const btn = card.querySelector(".toggle-article-btn");
-            const article = articles[idx];
+            const article = filtered[idx];
             if (!article || !bodyEl) {
                 return;
             }
-            const fullText = article.contents || "";
-            const previewText = getExcerpt(fullText);
+            const summaryText = article.contents || "";
+            const fullText = article.full_contents || summaryText;
             card.dataset.expanded = String(allExpanded);
-            bodyEl.textContent = allExpanded ? fullText : previewText;
+            bodyEl.textContent = allExpanded ? fullText : summaryText;
+            if (extraEl) {
+                extraEl.style.display = allExpanded ? "block" : "none";
+            }
             if (btn) {
-                btn.textContent = allExpanded ? "Show Less" : "Read More";
+                btn.textContent = allExpanded ? "Show Summary" : "Read Full Article";
             }
         });
-        toggleAllBtn.textContent = allExpanded ? "Collapse All" : "Expand All";
+        toggleAllBtn.textContent = allExpanded ? "Collapse All" : "Expand All Full Articles";
     });
 }
 
-async function loadKnowledge() {
+async function loadKnowledge(query = "") {
     knowledgeError.textContent = "";
+    const params = query ? `?q=${encodeURIComponent(query)}` : "";
     try {
-        const response = await fetch("/api/knowledge");
+        const response = await fetch(`/api/knowledge${params}`);
         const data = await response.json();
         if (!response.ok) {
             throw new Error(data.error?.message || "Unable to load financial knowledge.");
         }
-        knowledgeStatus.textContent =
-            data.source_mode === "external_api"
-                ? "Showing articles from external financial knowledge source (click Read More to expand)."
-                : "Showing built-in financial guides (click Read More to expand).";
+        knowledgeStatus.textContent = query
+            ? `Showing results for "${query}" — click "Read Full Article" to expand complete text.`
+            : "Showing financial guides & feeds — search a topic or click \"Read Full Article\" to expand.";
         renderArticles(data.articles || []);
     } catch (error) {
         knowledgeError.textContent = error.message || "Failed to load financial knowledge.";
     }
 }
 
-loadKnowledge();
+searchForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    loadKnowledge(searchInput.value.trim());
+});
+
+sourceFilter.addEventListener("change", function () {
+    loadKnowledge(searchInput.value.trim());
+});
+
+resetBtn.addEventListener("click", function () {
+    searchInput.value = "";
+    sourceFilter.value = "all";
+    loadKnowledge("");
+});
+
+loadKnowledge("");

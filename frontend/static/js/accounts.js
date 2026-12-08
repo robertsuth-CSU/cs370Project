@@ -15,7 +15,29 @@ const accountType = document.getElementById("account_type");
 const accountNumberInput = document.getElementById("account_number");
 const initialBalance = document.getElementById("initial_balance_text");
 
+const balanceAdjustRow = document.getElementById("balance-adjust-row");
+const adjustMode = document.getElementById("adjust_mode");
+const adjustAmountInput = document.getElementById("adjust_amount_text");
+const applyBalanceAdjustBtn = document.getElementById("apply-balance-adjust");
+
 let editingAccountId = null;
+
+function formatCurrencyCents(cents, showSign = false) {
+    const numCents = Number(cents) || 0;
+    const absDollars = (Math.abs(numCents) / 100).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+    if (showSign) {
+        return `${numCents >= 0 ? "+" : "-"}$${absDollars}`;
+    }
+    return `${numCents < 0 ? "-" : ""}$${absDollars}`;
+}
+
+function parseCurrencyInput(rawValue) {
+    const cleaned = String(rawValue || "").replace(/,/g, "").trim();
+    return Number(cleaned);
+}
 
 function displayAccounts() {
     accountList.innerHTML = "";
@@ -46,7 +68,7 @@ function displayAccounts() {
             <h4>${account.name}</h4>
             <p>Account Type: ${account.account_type}${maskedLabel}</p>
             <p class="account-balance">
-                $${(Number(account.balance_cents) / 100).toFixed(2)}
+                ${formatCurrencyCents(account.balance_cents)}
             </p>
             <button type="button" onclick="editAccount(${account.account_id})">
                 Edit
@@ -64,7 +86,7 @@ function displayAccounts() {
 }
 
 function displayTotalBalance() {
-    totalBalance.textContent = `$${(Number(liveTotalBalanceCents) / 100).toFixed(2)}`;
+    totalBalance.textContent = formatCurrencyCents(liveTotalBalanceCents);
 }
 
 function displayRecentActivity() {
@@ -80,15 +102,13 @@ function displayRecentActivity() {
         const activityItem = document.createElement("div");
         activityItem.classList.add("activity-item");
 
-        const amount = Number(activity.amount_cents) / 100;
-        const formattedAmount = `${amount >= 0 ? "+" : "-"}$${Math.abs(amount).toFixed(2)}`;
-
+        const cents = Number(activity.amount_cents) || 0;
         activityItem.innerHTML = `
             <p>${activity.date}</p>
             <p>${activity.description}</p>
             <p>${activity.account_name}</p>
-            <p class="${activity.amount_cents >= 0 ? "positive-amount" : "negative-amount"}">
-                ${formattedAmount}
+            <p class="${cents >= 0 ? "positive-amount" : "negative-amount"}">
+                ${formatCurrencyCents(cents, true)}
             </p>
         `;
         activityList.appendChild(activityItem);
@@ -105,36 +125,58 @@ async function refreshAccountsPage() {
     displayRecentActivity();
 }
 
+applyBalanceAdjustBtn.addEventListener("click", function () {
+    accountError.textContent = "";
+    const delta = parseCurrencyInput(adjustAmountInput.value);
+    if (!Number.isFinite(delta) || delta <= 0) {
+        accountError.textContent = "Enter a positive adjustment amount to add or subtract.";
+        return;
+    }
+
+    const currentVal = parseCurrencyInput(initialBalance.value);
+    const baseDollars = Number.isFinite(currentVal) ? currentVal : 0;
+    const currentCents = Math.round(baseDollars * 100);
+    const deltaCents = Math.round(delta * 100);
+
+    const updatedCents =
+        adjustMode.value === "subtract"
+            ? currentCents - deltaCents
+            : currentCents + deltaCents;
+
+    initialBalance.value = (updatedCents / 100).toFixed(2);
+    adjustAmountInput.value = "";
+});
+
 accountForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     accountError.textContent = "";
 
-    const payload = {
-        name: accountName.value.trim(),
-        account_type: accountType.value,
-        account_number: accountNumberInput.value.trim(),
-        initial_balance_text: initialBalance.value.trim(),
-    };
+    const rawName = accountName.value.trim();
+    const rawType = accountType.value;
+    const rawNum = accountNumberInput.value.trim();
+    const balance = parseCurrencyInput(initialBalance.value);
 
-    if (!payload.name) {
+    if (!rawName) {
         accountError.textContent = "Please enter an account name.";
         return;
     }
 
-    if (!payload.account_type) {
+    if (!rawType) {
         accountError.textContent = "Please select an account type.";
         return;
     }
 
-    const balance = Number(payload.initial_balance_text);
-    if (
-        payload.initial_balance_text === "" ||
-        !Number.isFinite(balance) ||
-        balance < 0
-    ) {
-        accountError.textContent = "Please enter a valid starting balance.";
+    if (String(initialBalance.value).trim() === "" || !Number.isFinite(balance)) {
+        accountError.textContent = "Please enter a valid balance.";
         return;
     }
+
+    const payload = {
+        name: rawName,
+        account_type: rawType,
+        account_number: rawNum,
+        initial_balance_text: String(balance),
+    };
 
     try {
         if (editingAccountId !== null) {
@@ -145,6 +187,8 @@ accountForm.addEventListener("submit", async function (event) {
 
         await refreshAccountsPage();
         editingAccountId = null;
+        balanceAdjustRow.hidden = true;
+        adjustAmountInput.value = "";
         formHeading.textContent = "Add an Account";
         accountSubmit.textContent = "Add Account";
         cancelEdit.hidden = true;
@@ -157,6 +201,8 @@ accountForm.addEventListener("submit", async function (event) {
 cancelEdit.addEventListener("click", function () {
     accountForm.reset();
     editingAccountId = null;
+    balanceAdjustRow.hidden = true;
+    adjustAmountInput.value = "";
     formHeading.textContent = "Add an Account";
     accountSubmit.textContent = "Add Account";
     cancelEdit.hidden = true;
@@ -176,6 +222,10 @@ function editAccount(accountId) {
     accountType.value = account.account_type;
     accountNumberInput.value = "";
     initialBalance.value = (Number(account.balance_cents) / 100).toFixed(2);
+
+    balanceAdjustRow.hidden = false;
+    adjustAmountInput.value = "";
+    adjustMode.value = "add";
 
     formHeading.textContent = "Edit Account";
     accountSubmit.textContent = "Update Account";

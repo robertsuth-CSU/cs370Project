@@ -697,7 +697,8 @@ def api_delete_expense(expense_id: str):
 @app.get("/api/knowledge")
 @login_required_api
 def api_get_knowledge():
-    data = KnowledgeService().getArticles()
+    query = request.args.get("q", "")
+    data = KnowledgeService().getArticles(query=query)
     return jsonify(data)
 
 

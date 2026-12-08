@@ -11,7 +11,32 @@
 {% block content %}
 <section class="page-heading">
     <h1>Finance Education</h1>
-    <p>Practical financial information and tips to guide your budgets and goals.</p>
+    <p>Search topics, read full articles, and explore practical financial guidance.</p>
+</section>
+
+<section class="budget-form-section">
+    <form id="knowledge-search-form">
+        <label for="knowledge-search-input">Search Financial Topics & Articles</label>
+        <input
+            type="text"
+            id="knowledge-search-input"
+            placeholder="Example: budgeting, emergency fund, interest, mortgage, scams"
+        >
+
+        <label for="knowledge-source-filter">Source Filter</label>
+        <select id="knowledge-source-filter">
+            <option value="all">All Sources</option>
+            <option value="CFPB">CFPB</option>
+            <option value="FDIC">FDIC</option>
+            <option value="Encyclopedia (Full Article)">Full Articles</option>
+            <option value="FIN Guide">FIN Guide</option>
+        </select>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" id="knowledge-search-btn">Search</button>
+            <button type="button" id="knowledge-reset-btn">Reset</button>
+        </div>
+    </form>
 </section>
 
 <section class="budget-list-section">

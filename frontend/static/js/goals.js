@@ -18,6 +18,20 @@ const totalSaved = document.getElementById("total-saved");
 let editingGoalId = null;
 let liveGoals = [];
 
+function formatMoney(cents) {
+    const num = Number(cents) || 0;
+    const absStr = (Math.abs(num) / 100).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+    return `${num < 0 ? "-" : ""}$${absStr}`;
+}
+
+function parseDollarInput(rawValue) {
+    const cleaned = String(rawValue || "").replace(/,/g, "").trim();
+    return Number(cleaned);
+}
+
 function displayGoals() {
     goalList.innerHTML = "";
 
@@ -34,12 +48,7 @@ function displayGoals() {
 
     totalGoals.textContent = liveGoals.length;
     completedGoals.textContent = completed;
-    totalSaved.textContent =
-        "$" +
-        (savedTotal / 100).toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        });
+    totalSaved.textContent = formatMoney(savedTotal);
 
     if (liveGoals.length === 0) {
         goalList.innerHTML = "<p>No financial goals yet. Create one on the left!</p>";
@@ -47,9 +56,9 @@ function displayGoals() {
     }
 
     liveGoals.forEach((goal) => {
-        const target = (Number(goal.target_amount_cents) / 100).toFixed(2);
-        const saved = (Number(goal.current_amount_cents) / 100).toFixed(2);
-        const remaining = (Number(goal.remaining_amount_cents) / 100).toFixed(2);
+        const target = formatMoney(goal.target_amount_cents);
+        const saved = formatMoney(goal.current_amount_cents);
+        const remaining = formatMoney(goal.remaining_amount_cents);
 
         const progressPercentage =
             Number(goal.target_amount_cents) > 0
@@ -92,11 +101,11 @@ function displayGoals() {
                     </div>
 
                     <div class="goal-amounts">
-                        <span>$${saved} / $${target}</span>
+                        <span>${saved} / ${target}</span>
                         <strong>${progressPercentage.toFixed(0)}%</strong>
                     </div>
 
-                    <p class="goal-remaining">$${remaining} remaining</p>
+                    <p class="goal-remaining">${remaining} remaining</p>
                 </div>
 
                 <div class="goal-card-actions">
@@ -165,10 +174,13 @@ goalForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     goalError.textContent = "";
 
+    const cleanedTarget = targetAmount.value.replace(/,/g, "").trim();
+    const cleanedCurrent = currentAmount.value.replace(/,/g, "").trim() || "0";
+
     const payload = {
         name: goalName.value.trim(),
-        target_amount_text: targetAmount.value.trim(),
-        current_amount_text: currentAmount.value.trim() || "0",
+        target_amount_text: cleanedTarget,
+        current_amount_text: cleanedCurrent,
         target_date: targetDate.value,
     };
 
@@ -177,13 +189,13 @@ goalForm.addEventListener("submit", async function (event) {
         return;
     }
 
-    const amount = Number(payload.target_amount_text);
+    const amount = parseDollarInput(cleanedTarget);
     if (!Number.isFinite(amount) || amount <= 0) {
         goalError.textContent = "Please enter a valid target amount greater than zero.";
         return;
     }
 
-    const saved = Number(payload.current_amount_text);
+    const saved = parseDollarInput(cleanedCurrent);
     if (!Number.isFinite(saved) || saved < 0) {
         goalError.textContent = "Current saved amount cannot be negative.";
         return;
