@@ -1,142 +1,95 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
+{% extends "base.html" %}
+{% set active_page = 'accounts' %}
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block title %}FIN - Accounts{% endblock %}
+{% block body_class %}accounts-page{% endblock %}
 
-    <title>FIN - Accounts</title>
+{% block extra_scripts %}
+<script src="https://unpkg.com/lucide@latest" defer></script>
+<script src="{{ url_for('static', filename='js/api/accountApi.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/accounts.js') }}" defer></script>
+{% endblock %}
 
-    <link rel="stylesheet" href="../static/css/style.css">
+{% block content %}
+<section class="page-heading">
+    <h2>Accounts</h2>
+    <p>Manage your accounts and keep track of your balances.</p>
+</section>
 
-    <script src="https://unpkg.com/lucide@latest" defer></script>
-    <script src="../static/js/api/accountApi.js" defer></script>
-    <script src="../static/js/accounts.js" defer></script>
-</head>
+<section class="account-balance-section">
+    <div>
+        <h3>Total Balance</h3>
+        <h2 id="total-balance">$0.00</h2>
+        <p>Across all your accounts</p>
+    </div>
+</section>
 
-<body class="accounts-page">
+<section class="account-list-section">
+    <div class="account-section-heading">
+        <h3>Your Accounts</h3>
+        <button
+            type="button"
+            onclick="document.getElementById('account-form').scrollIntoView({behavior: 'smooth'});
+            document.getElementById('name').focus();"
+        >
+            + Add Account
+        </button>
+    </div>
 
-    <header>
-        <h1>FIN</h1>
+    <div id="account-list"></div>
+</section>
 
-        <nav>
-            <a href="accounts.html">Accounts</a>
-            <a href="expenses.html">Transactions</a>
-            <a href="budgets.html">Budgets</a>
-            <a href="goals.html">Goals</a>
-            <a href="/logout">Logout</a>
-        </nav>
-    </header>
+<section class="recent-activity-section">
+    <div class="activity-section-heading">
+        <h3>Recent Account Activity</h3>
+    </div>
 
-    <main>
+    <div id="recent-activity-list"></div>
+</section>
 
-        <!-- Page heading -->
-        <section class="page-heading">
-            <h2>Accounts</h2>
-            <p>Manage your accounts and keep track of your balances.</p>
-        </section>
+<section class="account-form-section">
+    <h3 id="form-heading">Add an Account</h3>
 
-        <!-- Total balance -->
-        <section class="account-balance-section">
-            <div>
-                <h3>Total Balance</h3>
-                <h2 id="total-balance">$0.00</h2>
-                <p>Across all your accounts</p>
-            </div>
-        </section>
+    <form id="account-form">
+        <label for="name">Account Name</label>
+        <input
+            type="text"
+            id="name"
+            name="name"
+            placeholder="Example: Checking Account"
+            required
+        >
 
-        <!-- Account list -->
-        <section class="account-list-section">
+        <label for="account_type">Account Type</label>
+        <select id="account_type" name="account_type" required>
+            <option value="">Select an account type</option>
+            <option value="Checking">Checking</option>
+            <option value="Savings">Savings</option>
+            <option value="Cash">Cash</option>
+            <option value="Credit">Credit</option>
+            <option value="Other">Other</option>
+        </select>
 
-            <div class="account-section-heading">
-                <h3>Your Accounts</h3>
-                <button
-                    type="button"
-                    onclick="document.getElementById('account-form').scrollIntoView({behavior: 'smooth'});
-                    document.getElementById('name').focus();"
-                >
-                    + Add Account
-                </button>
-            </div>
+        <label for="account_number">Account Number (Encrypted at Rest, Optional)</label>
+        <input
+            type="password"
+            id="account_number"
+            name="account_number"
+            placeholder="Example: 12345678"
+        >
 
-            <div id="account-list">
-                <!-- Accounts displayed through JavaScript -->
-            </div>
+        <label for="initial_balance_text">Initial Balance ($)</label>
+        <input
+            type="text"
+            id="initial_balance_text"
+            name="initial_balance_text"
+            placeholder="1500.00"
+            required
+        >
 
-        </section>
-
-        <section class="recent-activity-section">
-
-            <div class="activity-section-heading">
-                <h3>Recent Account Activity</h3>
-            </div>
-
-            <div id="recent-activity-list">
-                <!-- Recent activity displayed through JavaScript -->
-            </div>
-
-        </section>
-
-        <!-- Add or edit account -->
-        <section class="account-form-section">
-
-            <h3 id="form-heading">Add an Account</h3>
-
-            <form id="account-form">
-
-                <label for="name">Account Name</label>
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    placeholder="Example: Checking Account"
-                    required
-                >
-
-                <label for="account_type">Account Type</label>
-                <select id="account_type" name="account_type" required>
-                    <option value="">Select an account type</option>
-                    <option value="Checking">Checking</option>
-                    <option value="Savings">Savings</option>
-                    <option value="Cash">Cash</option>
-                    <option value="Credit">Credit</option>
-                    <option value="Other">Other</option>
-                </select>
-
-                <label for="account_number">Account Number (Encrypted at Rest, Optional)</label>
-                <input
-                    type="password"
-                    id="account_number"
-                    name="account_number"
-                    placeholder="Example: 12345678"
-                >
-
-                <label for="initial_balance_text">
-                    Initial Balance ($)
-                </label>
-                <input
-                    type="text"
-                    id="initial_balance_text"
-                    name="initial_balance_text"
-                    placeholder="1500.00"
-                    required
-                >
-
-                <button type="submit" id="account-submit">
-                    Add Account
-                </button>
-
-                <button type="button" id="cancel-edit" hidden>
-                    Cancel Edit
-                </button>
-
-                <p id="account-error" class="error-message"></p>
-
-            </form>
-
-        </section>
-
-    </main>
-
-</body>
-</html>
+        <button type="submit" id="account-submit">Add Account</button>
+        <button type="button" id="cancel-edit" hidden>Cancel Edit</button>
+        <p id="account-error" class="error-message"></p>
+    </form>
+</section>
+{% endblock %}

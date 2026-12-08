@@ -17,6 +17,7 @@ from backend.backend2.expense_dao import ExpenseDAOImpl
 from backend.backend2.expense_service import ExpenseService
 from backend.backend2.goal_dao import GoalDAOImpl
 from backend.backend2.goal_service import GoalService
+from backend.backend2.knowledge_service import KnowledgeService
 from backend.backend2.models import BudgetItem, Category, Money
 from backend.backend2.user_dao import UserDAOImpl
 
@@ -28,7 +29,11 @@ app = Flask(
     static_folder=str(REPO_ROOT / "frontend" / "static"),
     static_url_path="/static",
 )
-app.secret_key = os.getenv("FLASK_SECRET_KEY") or os.getenv("DATABASE_URL") or "fin-dev-secret-key"
+app.secret_key = (
+    os.getenv("FLASK_SECRET_KEY")
+    or os.getenv("DATABASE_URL")
+    or "fin-dev-secret-key"
+)
 
 
 def _current_user_id() -> str | None:
@@ -125,13 +130,6 @@ def accounts_page():
     return render_template("accounts.html")
 
 
-@app.route("/budgets")
-@app.route("/budgets.html")
-@login_required_page
-def budgets_page():
-    return render_template("budgets.html")
-
-
 @app.route("/expenses")
 @app.route("/expenses.html")
 @login_required_page
@@ -139,11 +137,25 @@ def expenses_page():
     return render_template("expenses.html")
 
 
+@app.route("/budgets")
+@app.route("/budgets.html")
+@login_required_page
+def budgets_page():
+    return render_template("budgets.html")
+
+
 @app.route("/goals")
 @app.route("/goals.html")
 @login_required_page
 def goals_page():
     return render_template("goals.html")
+
+
+@app.route("/knowledge")
+@app.route("/knowledge.html")
+@login_required_page
+def knowledge_page():
+    return render_template("knowledge.html")
 
 
 # ---------------- Auth API ----------------
@@ -678,6 +690,15 @@ def api_delete_expense(expense_id: str):
             return jsonify({"error": {"message": "Expense not found."}}), 404
         e_service.deleteExpense(eid)
     return jsonify({"deleted": True})
+
+
+# ---------------- Financial Knowledge API ----------------
+
+@app.get("/api/knowledge")
+@login_required_api
+def api_get_knowledge():
+    data = KnowledgeService().getArticles()
+    return jsonify(data)
 
 
 if __name__ == "__main__":

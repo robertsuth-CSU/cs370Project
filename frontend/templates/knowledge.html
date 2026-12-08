@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set active_page = 'knowledge' %}
+
+{% block title %}FIN - Finance Education{% endblock %}
+{% block body_class %}knowledge-page{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/knowledge.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Finance Education</h1>
+    <p>Practical financial information and tips to guide your budgets and goals.</p>
+</section>
+
+<section class="budget-list-section">
+    <p id="knowledge-status"></p>
+    <p id="knowledge-error" class="error-message"></p>
+    <div id="knowledge-list"></div>
+</section>
+{% endblock %}

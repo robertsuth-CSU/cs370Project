@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FIN{% endblock %}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+    <header>
+        <h1>FIN</h1>
+        {% if show_nav is not defined or show_nav %}
+        <nav aria-label="Primary Navigation">
+            <a href="{{ url_for('accounts_page') }}" {% if active_page == 'accounts' %}aria-current="page"{% endif %}>Accounts</a>
+            <a href="{{ url_for('expenses_page') }}" {% if active_page == 'expenses' %}aria-current="page"{% endif %}>Transactions</a>
+            <a href="{{ url_for('budgets_page') }}" {% if active_page == 'budgets' %}aria-current="page"{% endif %}>Budgets</a>
+            <a href="{{ url_for('goals_page') }}" {% if active_page == 'goals' %}aria-current="page"{% endif %}>Goals</a>
+            <a href="{{ url_for('knowledge_page') }}" {% if active_page == 'knowledge' %}aria-current="page"{% endif %}>Finance Education</a>
+            <a href="{{ url_for('logout_redirect') }}">Logout</a>
+        </nav>
+        {% else %}
+        <nav aria-label="Authentication Navigation">
+            <a href="{{ url_for('login_page') }}" aria-current="page">Sign In</a>
+        </nav>
+        {% endif %}
+    </header>
+
+    <main class="{% block main_class %}{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
