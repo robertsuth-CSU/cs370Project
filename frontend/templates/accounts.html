@@ -1,137 +1,112 @@
+{% extends "base.html" %}
+{% set active_page = 'accounts' %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
+{% block title %}FIN - Accounts{% endblock %}
+{% block body_class %}accounts-page{% endblock %}
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block extra_scripts %}
+<script src="https://unpkg.com/lucide@latest" defer></script>
+<script src="{{ url_for('static', filename='js/api/accountApi.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/accounts.js') }}" defer></script>
+{% endblock %}
 
-    <title>FIN - Accounts</title>
+{% block content %}
+<section class="page-heading">
+    <h2>Accounts</h2>
+    <p>Manage your accounts and keep track of your balances.</p>
+</section>
 
-    <link rel="stylesheet" href="../static/css/style.css">
+<section class="account-balance-section">
+    <div>
+        <h3>Total Balance</h3>
+        <h2 id="total-balance">$0.00</h2>
+        <p>Across all your accounts</p>
+    </div>
+</section>
 
-    <script src="../static/js/accounts.js" defer></script>
-    <script src="../static/js/api/accountApi.js" defer></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-</head>
+<section class="account-list-section">
+    <div class="account-section-heading">
+        <h3>Your Accounts</h3>
+        <button
+            type="button"
+            onclick="document.getElementById('account-form').scrollIntoView({behavior: 'smooth'});
+            document.getElementById('name').focus();"
+        >
+            + Add Account
+        </button>
+    </div>
 
-<body class="accounts-page">
+    <div id="account-list"></div>
+</section>
 
-    <header>
-        <h1>FIN</h1>
+<section class="recent-activity-section">
+    <div class="activity-section-heading">
+        <h3>Recent Account Activity</h3>
+    </div>
 
-        <nav>
-            <a href="dashboard.html">Dashboard</a>
-            <a href="accounts.html">Accounts</a>
-            <a href="expenses.html">Transactions</a>
-            <a href="budgets.html">Budgets</a>
-            <a href="goals.html">Goals</a>
-            <a href="#">Finance Education</a>
-        </nav>
-    </header>
+    <div id="recent-activity-list"></div>
+</section>
 
-    <main>
+<section class="account-form-section">
+    <h3 id="form-heading">Add an Account</h3>
 
-        <!-- Page heading -->
-        <section class="page-heading">
-            <h2>Accounts</h2>
-            <p>Manage your accounts and keep track of your balances.</p>
-        </section>
+    <form id="account-form">
+        <label for="name">Account Name</label>
+        <input
+            type="text"
+            id="name"
+            name="name"
+            placeholder="Example: Checking Account"
+            required
+        >
 
-        <!-- Total balance -->
-        <section class="account-balance-section">
-            <div>
-                <h3>Total Balance</h3>
-                <h2 id="total-balance">$0.00</h2>
-                <p>Across all your accounts</p>
-            </div>
-        </section>
+        <label for="account_type">Account Type</label>
+        <select id="account_type" name="account_type" required>
+            <option value="">Select an account type</option>
+            <option value="Checking">Checking</option>
+            <option value="Savings">Savings</option>
+            <option value="Cash">Cash</option>
+            <option value="Credit">Credit</option>
+            <option value="Other">Other</option>
+        </select>
 
-        <!-- Account list -->
-        <section class="account-list-section">
+        <label for="account_number">Account Number (Encrypted at Rest, Optional)</label>
+        <input
+            type="password"
+            id="account_number"
+            name="account_number"
+            placeholder="Example: 12345678"
+        >
 
-            <div class="account-section-heading">
-                <h3>Your Accounts</h3>
-                <button 
-                type="button"
-                onclick="document.getElementById('account-form').scrollIntoView({behavior: 'smooth'});
-                document.getElementById('name').focus();
-                "
-                >
-                + Add Account
-            </button>
-            </div>
+        <label for="initial_balance_text">Balance ($)</label>
+        <input
+            type="text"
+            id="initial_balance_text"
+            name="initial_balance_text"
+            placeholder="1500.00"
+            required
+        >
 
-            <div id="account-list">
-                <!-- Accounts displayed through JavaScript -->
-            </div>
-
-        </section>
-
-        <section class="recent-activity-section">
-
-            <div class="activity-section-heading">
-                <h3>Recent Account Activity</h3>
-            </div>
-
-            <div id="recent-activity-list">
-                <!--Recent activity will be displayed through havascript-->
-            </div>
-
-        </section>
-
-
-        <!-- Add or edit account -->
-        <section class="account-form-section">
-
-            <h3 id="form-heading">Add an Account</h3>
-
-            <form id="account-form">
-
-                <label for="name">Account Name</label>
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    placeholder="Example: Checking Account"
-                    required
-                >
-
-                <label for="account_type">Account Type</label>
-                <select id="account_type" name="account_type" required>
-                    <option value="">Select an account type</option>
-                    <option value="Checking">Checking</option>
-                    <option value="Savings">Savings</option>
-                    <option value="Cash">Cash</option>
-                    <option value="Other">Other</option>
+        <div id="balance-adjust-row" hidden>
+            <label for="adjust_amount_text">Quick Add / Subtract Amount ($)</label>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <select id="adjust_mode" style="max-width: 170px; margin-bottom: 0;">
+                    <option value="add">Add (+)</option>
+                    <option value="subtract">Subtract (-)</option>
                 </select>
-
-                <label for="initial_balance_text">
-                    Initial Balance ($)
-                </label>
                 <input
                     type="text"
-                    id="initial_balance_text"
-                    name="initial_balance_text"
-                    placeholder="1500.00"
-                    required
+                    id="adjust_amount_text"
+                    placeholder="Example: 250.00"
+                    style="flex: 1; min-width: 160px; margin-bottom: 0;"
                 >
+                <button type="button" id="apply-balance-adjust">Apply to Balance</button>
+            </div>
+        </div>
 
-                <button type="submit" id="account-submit">
-                    Add Account
-                </button>
-
-                <button type="button" id="cancel-edit" hidden>
-                    Cancel Edit
-                </button>
-
-                <p id="account-error"></p>
-
-            </form>
-
-        </section>
-
-    </main>
-
-</body>
-</html>
+        <button type="submit" id="account-submit">Add Account</button>
+        <button type="button" id="cancel-edit" hidden>Cancel Edit</button>
+        <p id="account-error" class="error-message"></p>
+    </form>
+</section>
+{% endblock %}

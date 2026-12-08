@@ -1,150 +1,108 @@
+{% extends "base.html" %}
+{% set active_page = 'goals' %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block title %}FIN - Financial Goals{% endblock %}
+{% block body_class %}goals-page{% endblock %}
 
-    <title>FIN - Financial Goals</title>
+{% block extra_scripts %}
+<script src="https://unpkg.com/lucide@latest" defer></script>
+<script src="{{ url_for('static', filename='js/api/goalApi.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/goals.js') }}" defer></script>
+{% endblock %}
 
-    <link rel="stylesheet" href="../static/css/style.css">
-
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="../static/js/api/goalApi.js" defer></script>
-    <script src="../static/js/goals.js" defer></script>
-</head>
-
-<body class="goals-page">
-
-    <!-- Navigation bar -->
-    <header>
-        <h1>FIN</h1>
-
-        <nav>
-            <a href="#">Dashboard</a>
-            <a href="accounts.html">Accounts</a>
-            <a href="expenses.html">Transactions</a>
-            <a href="budgets.html">Budgets</a>
-            <a href="goals.html">Goals</a>
-            <a href="#">Finance Education</a>
-        </nav>
-    </header>
-ß
-    <main>
-
-        <!-- Goals introduction -->
-        <section class="goals-page-heading">
+{% block content %}
+<section class="goals-page-heading">
     <h1>My Financial Goals</h1>
     <p>Plan ahead, track your progress, and make your goals happen.</p>
-
 </section>
 
-        <!-- Goals summary -->
-        <section class="goals-summary">
+<section class="goals-summary">
+    <div class="summary-item">
+        <span class="summary-icon">
+            <i data-lucide="target"></i>
+        </span>
+        <div>
+            <p>Total Goals</p>
+            <h2 id="total-goals">0</h2>
+        </div>
+    </div>
 
-            <div class="summary-item">
-                <span class="summary-icon">
-                    <i data-lucide="target"></i>
-                </span>
-                <div>
-                    <p>Total Goals</p>
-                    <h2 id="total-goals">0</h2>
-                </div>
-            </div>
+    <div class="summary-item">
+        <span class="summary-icon">
+            <i data-lucide="circle-check"></i>
+        </span>
+        <div>
+            <p>Completed Goals</p>
+            <h2 id="completed-goals">0</h2>
+        </div>
+    </div>
 
-            <div class="summary-item">
-                <span class="summary-icon">
-                    <i data-lucide="circle-check"></i>
-                </span>
-                <div>
-                    <p>Completed Goals</p>
-                    <h2 id="completed-goals">0</h2>
-                </div>
-            </div>
+    <div class="summary-item">
+        <span class="summary-icon">
+            <i data-lucide="wallet"></i>
+        </span>
+        <div>
+            <p>Total Saved</p>
+            <h2 id="total-saved">$0.00</h2>
+        </div>
+    </div>
+</section>
 
-            <div class="summary-item">
-                <span class="summary-icon">
-                    <i data-lucide="wallet"></i>
-                </span>
-                <div>
-                    <p>Total Saved</p>
-                    <h2 id="total-saved">$0.00</h2>
-                </div>
-            </div>
+<section class="goals-content">
+    <section class="goal-form-section">
+        <div class="goal-form-heading">
+            <span class="form-heading-icon">
+                <i data-lucide="plus"></i>
+            </span>
+            <h2 id="form-heading">Add a New Goal</h2>
+        </div>
 
-        </section>
+        <form id="goal-form">
+            <label for="name">Goal Name</label>
+            <input
+                type="text"
+                id="name"
+                placeholder="Example: New Car"
+                required
+            >
 
-        <!-- Main goals content -->
-        <section class="goals-content">
+            <label for="target_amount_text">Target Amount ($)</label>
+            <input
+                type="text"
+                id="target_amount_text"
+                placeholder="Example: 15000.00"
+                required
+            >
 
-            <!-- Create and edit goal form -->
-            <section class="goal-form-section">
+            <label for="current_amount_text">Current Saved ($)</label>
+            <input
+                type="text"
+                id="current_amount_text"
+                placeholder="Example: 0.00"
+                value="0.00"
+            >
 
-                <div class="goal-form-heading">
-                    <span class="form-heading-icon">
-                        <i data-lucide="plus"></i>
-                    </span>
-                    <h2 id="form-heading">Add a New Goal</h2>
-                </div>
+            <label for="target_date">Deadline</label>
+            <input
+                type="date"
+                id="target_date"
+                required
+            >
 
-                <form id="goal-form">
+            <p id="goal-error"></p>
 
-                    <label for="name">Goal Name</label>
-                    <input
-                        type="text"
-                        id="name"
-                        placeholder="Example: New Car"
-                        required
-                    >
+            <button type="submit" id="goal-submit">Create Goal</button>
+            <button type="button" id="cancel-edit" hidden>Cancel Edit</button>
+        </form>
+    </section>
 
-                    <label for="target_amount_text">Target Amount ($)</label>
-                    <input
-                        type="text"
-                        id="target_amount_text"
-                        placeholder="Example: 15000.00"
-                        required
-                    >
+    <section class="goal-list-section">
+        <div class="goal-list-heading">
+            <i data-lucide="trophy"></i>
+            <h2>Your Goals</h2>
+        </div>
 
-                    <label for="target_date">Deadline</label>
-                    <input
-                        type="date"
-                        id="target_date"
-                        required
-                    >
-
-                    <p id="goal-error"></p>
-
-                    <button type="submit" id="goal-submit">
-                        Create Goal
-                    </button>
-
-                    <button type="button" id="cancel-edit" hidden>
-                        Cancel Edit
-                    </button>
-
-                </form>
-
-            </section>
-
-            <!-- Existing financial goals -->
-            <section class="goal-list-section">
-
-                <div class="goal-list-heading">
-                    <i data-lucide="trophy"></i>
-                    <h2>Your Goals</h2>
-                </div>
-
-                <div id="goal-list"></div>
-
-            </section>
-
-        </section>
-
-    </main>
-
-    <script>
-        lucide.createIcons();
-    </script>
-
-</body>
-</html>
+        <div id="goal-list"></div>
+    </section>
+</section>
+{% endblock %}

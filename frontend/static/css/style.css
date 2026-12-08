@@ -1852,5 +1852,318 @@ main {
     }
 }
 
+/* =================================
+   LOGIN PAGE (FIN EMERALD ACCENT)
+================================= */
+
+.login-page {
+    background-color: #f1f7f4;
+    color: #183b35;
+}
+
+.login-page main {
+    max-width: 1120px;
+    margin: 40px auto;
+    padding: 0 25px;
+}
+
+.login-page .page-heading {
+    margin-bottom: 28px;
+}
+
+.login-page .page-heading h1 {
+    color: #183b35;
+    font-size: 36px;
+    margin-bottom: 8px;
+}
+
+.login-page .page-heading p {
+    color: #5b7268;
+    font-size: 16px;
+}
+
+.login-page .auth-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px;
+    align-items: start;
+}
+
+.login-page .auth-card {
+    background-color: #ffffff;
+    border: 1px solid #d5e6de;
+    border-top: 4px solid #28765f;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 4px 14px rgba(24, 59, 53, 0.06);
+}
+
+.login-page .auth-card--register {
+    border-top-color: #183b35;
+}
+
+.login-page .auth-card h2 {
+    color: #183b35;
+    font-size: 22px;
+    margin-bottom: 6px;
+}
+
+.login-page .auth-card-subtitle {
+    color: #63786f;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.login-page .auth-card label {
+    color: #21443c;
+    font-size: 14px;
+}
+
+.login-page .auth-card input {
+    border: 1px solid #cfe0d8;
+    border-radius: 8px;
+    background-color: #fbfefd;
+}
+
+.login-page .auth-card input:focus {
+    border-color: #28765f;
+    background-color: #ffffff;
+}
+
+.login-page .auth-card button[type="submit"] {
+    background-color: #28765f;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 13px 16px;
+    margin-top: 6px;
+    transition: background-color 0.2s ease;
+}
+
+.login-page .auth-card button[type="submit"]:hover {
+    background-color: #183b35;
+}
+
+.login-page .error-message {
+    color: #c0392b;
+    font-size: 14px;
+    min-height: 18px;
+}
+
+@media (max-width: 820px) {
+    .login-page .auth-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =================================
+   FINANCE EDUCATION PAGE (SKY TEAL ACCENT)
+================================= */
+
+.knowledge-page {
+    background-color: #f0f6f8;
+    color: #17343d;
+}
+
+.knowledge-page main {
+    max-width: 1400px;
+    margin: 35px auto;
+    padding: 0 25px;
+}
+
+.knowledge-page .page-heading {
+    margin-bottom: 24px;
+}
+
+.knowledge-page .page-heading h1 {
+    color: #133842;
+    font-size: 38px;
+    margin-bottom: 8px;
+}
+
+.knowledge-page .page-heading p {
+    color: #5c757d;
+    font-size: 16px;
+}
+
+.knowledge-page .knowledge-search-section,
+.knowledge-page .knowledge-results-section {
+    background-color: #ffffff;
+    border: 1px solid #d7e6ec;
+    border-radius: 18px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 14px rgba(19, 56, 66, 0.05);
+}
+
+.knowledge-page .knowledge-search-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 16px;
+    align-items: end;
+}
+
+.knowledge-page .knowledge-field label {
+    display: block;
+    color: #1b434f;
+    margin-bottom: 6px;
+}
+
+.knowledge-page .knowledge-field input,
+.knowledge-page .knowledge-field select {
+    border: 1px solid #cde0e7;
+    border-radius: 8px;
+    background-color: #fafdfe;
+    margin-bottom: 0;
+}
+
+.knowledge-page .knowledge-field input:focus,
+.knowledge-page .knowledge-field select:focus {
+    border-color: #16697a;
+    background-color: #ffffff;
+}
+
+.knowledge-page .knowledge-search-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.knowledge-page button {
+    background-color: #16697a;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 12px 18px;
+    transition: background-color 0.2s ease;
+}
+
+.knowledge-page button:hover {
+    background-color: #0f4c59;
+}
+
+.knowledge-page button.secondary-btn {
+    background-color: #e6f0f3;
+    color: #164954;
+}
+
+.knowledge-page button.secondary-btn:hover {
+    background-color: #d4e5eb;
+}
+
+.knowledge-page .knowledge-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #e4eff3;
+}
+
+.knowledge-page #knowledge-status {
+    color: #4f6b73;
+    font-size: 15px;
+    margin: 0;
+}
+
+.knowledge-page #knowledge-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.knowledge-page .knowledge-card {
+    background-color: #fafdfe;
+    border: 1px solid #d7e6ec;
+    border-left: 4px solid #16697a;
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.knowledge-page .knowledge-card:hover {
+    box-shadow: 0 6px 18px rgba(22, 105, 122, 0.09);
+}
+
+.knowledge-page .knowledge-card--investor {
+    border-left-color: #2b7a78;
+}
+
+.knowledge-page .knowledge-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.knowledge-page .knowledge-badge {
+    display: inline-block;
+    align-self: flex-start;
+    background-color: #e1f1f5;
+    color: #125664;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.knowledge-page .knowledge-card--investor .knowledge-badge {
+    background-color: #e2f3ef;
+    color: #1c5e54;
+}
+
+.knowledge-page .knowledge-card h3 {
+    color: #133842;
+    font-size: 19px;
+    line-height: 1.35;
+    margin: 0;
+}
+
+.knowledge-page .article-body {
+    color: #365058;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.knowledge-page .article-body p {
+    margin-bottom: 10px;
+}
+
+.knowledge-page .article-body p:last-child {
+    margin-bottom: 0;
+}
+
+.knowledge-page .article-extra a {
+    color: #16697a;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.knowledge-page .article-extra a:hover {
+    text-decoration: underline;
+}
+
+.knowledge-page .knowledge-card-footer {
+    margin-top: 6px;
+}
+
+.knowledge-page .error-message {
+    color: #c0392b;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 900px) {
+    .knowledge-page .knowledge-search-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .knowledge-page #knowledge-list {
+        grid-template-columns: 1fr;
+    }
+}
+
 
 

@@ -1,181 +1,143 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends "base.html" %}
+{% set active_page = 'expenses' %}
 
-    <title>FIN - Transactions</title>
+{% block title %}FIN - Transactions{% endblock %}
+{% block body_class %}transactions-page{% endblock %}
+{% block main_class %}transactions-container{% endblock %}
 
-    <link rel="stylesheet" href="../static/css/style.css">
+{% block extra_scripts %}
+<script src="https://unpkg.com/lucide@latest" defer></script>
+<script src="{{ url_for('static', filename='js/api/accountApi.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/api/expenseApi.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/expenses.js') }}" defer></script>
+{% endblock %}
 
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="../static/js/api/expenseApi.js" defer></script>
-    <script src="../static/js/expenses.js" defer></script>
-</head>
+{% block content %}
+<section class="transactions-heading">
+    <div>
+        <h2>Your Money Activity</h2>
+        <p>Track your money. Understand your habits.</p>
+    </div>
 
-<body class="transactions-page">
+    <button type="button" id="show-transaction-form">
+        <i data-lucide="plus"></i>
+        Add Transaction
+    </button>
+</section>
 
-    <header>
-        <h1>FIN</h1>
+<section class="transaction-month">
+    <label for="expense-month">Viewing month</label>
+    <input type="month" id="expense-month">
+</section>
 
-        <nav>
-            <a href="#">Dashboard</a>
-            <a href="accounts.html">Accounts</a>
-            <a href="expenses.html">Transactions</a>
-            <a href="budgets.html">Budgets</a>
-            <a href="goals.html">Goals</a>
-            <a href="#">Finance Education</a>
-        </nav>
-    </header>
+<section class="transaction-summary">
+    <div class="summary-card income-card">
+        <div class="summary-card-top">
+            <span>Income</span>
+            <i data-lucide="trending-up"></i>
+        </div>
+        <h3 id="monthly-income">$0.00</h3>
+        <p>Money coming in</p>
+    </div>
 
-    <main class="transactions-container">
+    <div class="summary-card expense-card">
+        <div class="summary-card-top">
+            <span>Expenses</span>
+            <i data-lucide="trending-down"></i>
+        </div>
+        <h3 id="monthly-expenses">$0.00</h3>
+        <p>Money going out</p>
+    </div>
 
-        <!-- Page heading -->
-        <section class="transactions-heading">
-            <div>
-                <h2>Your Money Activity</h2>
-                <p>Track your money. Understand your habits.</p>
-            </div>
+    <div class="summary-card cashflow-card">
+        <div class="summary-card-top">
+            <span>Net Cash Flow</span>
+            <i data-lucide="wallet"></i>
+        </div>
+        <h3 id="net-cash-flow">$0.00</h3>
+        <p>Income minus expenses</p>
+    </div>
+</section>
 
-            <button type="button" id="show-transaction-form">
-                <i data-lucide="plus"></i>
-                Add Transaction
-            </button>
-        </section>
+<section class="cashflow-section">
+    <h3>Income vs. Expenses</h3>
 
-        <!-- Month selector -->
-        <section class="transaction-month">
-            <label for="expense-month">Viewing month</label>
-            <input type="month" id="expense-month">
-        </section>
+    <div class="cashflow-bar-group">
+        <div class="cashflow-label">
+            <span>Income</span>
+            <span id="income-bar-amount">$0.00</span>
+        </div>
+        <div class="cashflow-track">
+            <div id="income-bar" class="cashflow-fill income-fill"></div>
+        </div>
+    </div>
 
-        <!-- Summary cards -->
-        <section class="transaction-summary">
+    <div class="cashflow-bar-group">
+        <div class="cashflow-label">
+            <span>Expenses</span>
+            <span id="expense-bar-amount">$0.00</span>
+        </div>
+        <div class="cashflow-track">
+            <div id="expense-bar" class="cashflow-fill expense-fill"></div>
+        </div>
+    </div>
+</section>
 
-            <div class="summary-card income-card">
-                <div class="summary-card-top">
-                    <span>Income</span>
-                    <i data-lucide="trending-up"></i>
-                </div>
-                <h3 id="monthly-income">$0.00</h3>
-                <p>Money coming in</p>
-            </div>
+<section class="transaction-form-section" id="transaction-form-section" hidden>
+    <h3>Add a Transaction</h3>
 
-            <div class="summary-card expense-card">
-                <div class="summary-card-top">
-                    <span>Expenses</span>
-                    <i data-lucide="trending-down"></i>
-                </div>
-                <h3 id="monthly-expenses">$0.00</h3>
-                <p>Money going out</p>
-            </div>
+    <form id="expense-form">
+        <label for="transaction-type">Transaction Type</label>
+        <select id="transaction-type" name="transaction_type" required>
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+        </select>
 
-            <div class="summary-card cashflow-card">
-                <div class="summary-card-top">
-                    <span>Net Cash Flow</span>
-                    <i data-lucide="wallet"></i>
-                </div>
-                <h3 id="net-cash-flow">$0.00</h3>
-                <p>Income minus expenses</p>
-            </div>
+        <label for="account_id">Account</label>
+        <select id="account_id" name="account_id" required>
+            <option value="">Select an account</option>
+        </select>
 
-        </section>
+        <label for="category_id">Existing Category</label>
+        <select id="category_id" name="category_id">
+            <option value="">Select an existing category</option>
+        </select>
 
-        <!-- Income vs expenses -->
-        <section class="cashflow-section">
-            <h3>Income vs. Expenses</h3>
+        <label for="new_category_name">Or Create New Category</label>
+        <input type="text" id="new_category_name" name="new_category_name"
+               placeholder="e.g. Salary or Groceries (optional if selecting above)">
 
-            <div class="cashflow-bar-group">
-                <div class="cashflow-label">
-                    <span>Income</span>
-                    <span id="income-bar-amount">$0.00</span>
-                </div>
-                <div class="cashflow-track">
-                    <div id="income-bar" class="cashflow-fill income-fill"></div>
-                </div>
-            </div>
+        <label for="amount_text">Amount ($)</label>
+        <input type="text" id="amount_text" name="amount_text"
+               placeholder="12.50" required>
 
-            <div class="cashflow-bar-group">
-                <div class="cashflow-label">
-                    <span>Expenses</span>
-                    <span id="expense-bar-amount">$0.00</span>
-                </div>
-                <div class="cashflow-track">
-                    <div id="expense-bar" class="cashflow-fill expense-fill"></div>
-                </div>
-            </div>
-        </section>
+        <label for="posted_on">Date</label>
+        <input type="date" id="posted_on" name="posted_on" required>
 
-        <!-- Add transaction form -->
-        <section class="transaction-form-section" id="transaction-form-section" hidden>
-            <h3>Add a Transaction</h3>
+        <label for="description">Description (Optional)</label>
+        <input type="text" id="description" name="description"
+               placeholder="e.g. Groceries or Paycheck">
 
-            <form id="expense-form">
+        <button type="submit" id="transaction-submit">Add Transaction</button>
+        <button type="button" id="cancel-transaction">Cancel</button>
+        <p id="error-message"></p>
+    </form>
+</section>
 
-                <label for="transaction-type">Transaction Type</label>
-                <select id="transaction-type" name="transaction_type" required>
-                    <option value="expense">Expense</option>
-                    <option value="income">Income</option>
-                </select>
+<section class="transaction-history">
+    <div class="transaction-history-heading">
+        <div>
+            <h3>Recent Transactions</h3>
+            <p>Your income and expenses for the selected month.</p>
+        </div>
 
-                <label for="account_id">Account</label>
-                <select id="account_id" name="account_id" required>
-                    <option value="">Select an account</option>
-                </select>
+        <select id="transaction-filter">
+            <option value="all">All Transactions</option>
+            <option value="income">Income Only</option>
+            <option value="expense">Expenses Only</option>
+        </select>
+    </div>
 
-                <label for="category_id">Existing Category</label>
-                <select id="category_id" name="category_id">
-                    <option value="">Select an existing category</option>
-                </select>
-
-                <label for="new_category_name">Or Create New Category</label>
-                <input type="text" id="new_category_name" name="new_category_name"
-                       placeholder="e.g. Salary or Groceries (optional if selecting above)">
-
-                <label for="amount_text">Amount ($)</label>
-                <input type="text" id="amount_text" name="amount_text"
-                       placeholder="12.50" required>
-
-                <label for="posted_on">Date</label>
-                <input type="date" id="posted_on" name="posted_on" required>
-
-                <label for="description">Description (Optional)</label>
-                <input type="text" id="description" name="description"
-                       placeholder="e.g. Groceries or Paycheck">
-
-                <button type="submit" id="transaction-submit">
-                    Add Transaction
-                </button>
-
-                <button type="button" id="cancel-transaction">
-                    Cancel
-                </button>
-
-                <p id="error-message"></p>
-            </form>
-        </section>
-
-        <!-- Transaction history -->
-        <section class="transaction-history">
-            <div class="transaction-history-heading">
-                <div>
-                    <h3>Recent Transactions</h3>
-                    <p>Your income and expenses for the selected month.</p>
-                </div>
-
-                <select id="transaction-filter">
-                    <option value="all">All Transactions</option>
-                    <option value="income">Income Only</option>
-                    <option value="expense">Expenses Only</option>
-                </select>
-            </div>
-
-            <div id="expense-list">
-                <!-- Transactions will be displayed here -->
-            </div>
-        </section>
-
-    </main>
-
-</body>
-</html>
+    <div id="expense-list"></div>
+</section>
+{% endblock %}

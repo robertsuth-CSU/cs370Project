@@ -1,176 +1,137 @@
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>FIN - Budgets</title>
+{% extends "base.html" %}
+{% set active_page = 'budgets' %}
 
-        <link rel="stylesheet" href="../static/css/style.css">
+{% block title %}FIN - Budgets{% endblock %}
+{% block body_class %}budgets-page{% endblock %}
 
-        <script src="../static/js/api/budgetApi.js" defer></script>
-        <script src="../static/js/budgets.js" defer></script>
-    </head>
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/api/budgetApi.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/budgets.js') }}" defer></script>
+{% endblock %}
 
-    <body class="budgets-page">
+{% block content %}
+<section class="page-heading">
+    <h1>My Budgets</h1>
+    <p>Make every dollar count. Stay on track with your spending.</p>
+</section>
 
-        <header>
-            <h1>FIN</h1>
-            <nav>
-                <a href="dashboard.html">Dashboard</a>
-                <a href="accounts.html">Accounts</a>
-                <a href="expenses.html">Transactions</a>
-                <a href="budgets.html">Budgets</a>
-                <a href="goals.html">Goals</a>
-                <a href="knowledge.html">Finance Education</a>
-            </nav>
-        </header>
+<section class="budget-overview-section">
+    <div class="budget-overview-heading">
+        <div>
+            <h2 id="overview-heading">Monthly Overview</h2>
+            <p>See how your spending is looking.</p>
+        </div>
 
-        <main>
+        <div class="month-selector">
+            <label for="overview-period">Budget Period</label>
+            <select id="overview-period">
+                <option value="Weekly">Weekly</option>
+                <option value="Monthly" selected>Monthly</option>
+                <option value="Yearly">Yearly</option>
+            </select>
 
-            <!-- Page Heading -->
-            <section class="page-heading">
-                <h1>My Budgets</h1>
-                <p>Make every dollar count. Stay on track with your spending.</p>
-            </section>
+            <label for="budget-month" id="date-selector-label">
+                Select Month
+            </label>
+            <input type="month" id="budget-month">
+        </div>
+    </div>
 
-            <!-- Monthly Spending Overview -->
-            <section class="budget-overview-section">
-                <div class="budget-overview-heading">
-                    <div>
-                        <h2 id="overview-heading">Monthly Overview</h2>
-                        <p>See how your spending is looking.</p>
-                    </div>
-
-                    <div class="month-selector">
-                        <label for="overview-period">Budget Period</label>
-                        <select id="overview-period">
-                            <option value="Weekly">Weekly</option>
-                            <option value="Monthly" selected>Monthly</option>
-                            <option value="Yearly">Yearly</option>
-                        </select>
-
-                        <label for="budget-month" id="date-selector-label">
-                            Select Month
-                        </label>
-                        <input type="month" id="budget-month">
-                    </div>
+    <div class="budget-overview-content">
+        <div class="spending-chart-container">
+            <div class="spending-chart" id="monthly-spending-chart">
+                <div class="spending-chart-center">
+                    <span>Spent</span>
+                    <strong id="monthly-spent">$0.00</strong>
                 </div>
+            </div>
+            <p class="chart-caption">Monthly spending</p>
+        </div>
 
-                <div class="budget-overview-content">
-
-                    <div class="spending-chart-container">
-                        <div class="spending-chart" id="monthly-spending-chart">
-                            <div class="spending-chart-center">
-                                <span>Spent</span>
-                                <strong id="monthly-spent">$0.00</strong>
-                            </div>
-                        </div>
-                        <p class="chart-caption">Monthly spending</p>
-                    </div>
-
-                    <div class="overview-details">
-
-                        <div class="overview-stat">
-                            <span class="stat-indicator budget-indicator"></span>
-                            <div>
-                                <p>Total Budget</p>
-                                <h3 id="monthly-budget-total">$0.00</h3>
-                            </div>
-                        </div>
-
-                        <div class="overview-stat">
-                            <span class="stat-indicator spent-indicator"></span>
-                            <div>
-                                <p>Total Spent</p>
-                                <h3 id="monthly-spent-total">$0.00</h3>
-                            </div>
-                        </div>
-
-                        <div class="overview-stat">
-                            <span class="stat-indicator remaining-indicator"></span>
-                            <div>
-                                <p>Money Remaining</p>
-                                <h3 id="monthly-remaining">$0.00</h3>
-                            </div>
-                        </div>
-
-                        <div class="budget-status" id="monthly-budget-status">
-                            Your monthly spending summary will appear here.
-                        </div>
-
-                    </div>
+        <div class="overview-details">
+            <div class="overview-stat">
+                <span class="stat-indicator budget-indicator"></span>
+                <div>
+                    <p>Total Budget</p>
+                    <h3 id="monthly-budget-total">$0.00</h3>
                 </div>
-            </section>
+            </div>
 
-            <!-- Create Budget Form -->
-            <section class="budget-form-section">
-
-                <h2 id="form-heading">Create a Budget</h2>
-
-                <form id="budget-form">
-
-                    <label for="budget_name">Budget Name</label>
-                    <input
-                        type="text"
-                        id="budget_name"
-                        name="budget_name"
-                        placeholder="Example: Monthly Groceries"
-                        required
-                    >
-
-                    <label for="category_id">Existing Spending Category</label>
-                    <select id="category_id" name="category_id">
-                        <option value="">Select an existing category</option>
-                    </select>
-
-                    <label for="new_category_name">Or Create New Category</label>
-                    <input
-                        type="text"
-                        id="new_category_name"
-                        name="new_category_name"
-                        placeholder="Example: Dining Out (optional if selecting above)"
-                    >
-
-                    <label for="limit_text">Budget Limit ($)</label>
-                    <input
-                        type="text"
-                        id="limit_text"
-                        name="limit_text"
-                        placeholder="Example: 400.00"
-                        required
-                    >
-
-                    <label for="period">Budget Period</label>
-                    <select id="period" name="period" required>
-                        <option value="">Select a period</option>
-                        <option value="Weekly">Weekly</option>
-                        <option value="Monthly">Monthly</option>
-                        <option value="Yearly">Yearly</option>
-                    </select>
-
-                    <p id="budget-error" class="error-message"></p>
-
-                    <button type="submit" id="budget-submit">
-                        Create Budget
-                    </button>
-
-                    <button type="button" id="cancel-edit" hidden>
-                        Cancel Edit
-                    </button>
-
-                </form>
-            </section>
-
-            <!-- Existing Budgets -->
-            <section class="budget-list-section">
-                <h2 id="budget-list-heading">My Budgets</h2>
-
-                <div id="budget-list">
-                    <!-- Saved budgets will appear here -->
+            <div class="overview-stat">
+                <span class="stat-indicator spent-indicator"></span>
+                <div>
+                    <p>Total Spent</p>
+                    <h3 id="monthly-spent-total">$0.00</h3>
                 </div>
-            </section>
+            </div>
 
-        </main>
+            <div class="overview-stat">
+                <span class="stat-indicator remaining-indicator"></span>
+                <div>
+                    <p>Money Remaining</p>
+                    <h3 id="monthly-remaining">$0.00</h3>
+                </div>
+            </div>
 
-    </body>
-</html>
+            <div class="budget-status" id="monthly-budget-status">
+                Your monthly spending summary will appear here.
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="budget-form-section">
+    <h2 id="form-heading">Create a Budget</h2>
+
+    <form id="budget-form">
+        <label for="budget_name">Budget Name</label>
+        <input
+            type="text"
+            id="budget_name"
+            name="budget_name"
+            placeholder="Example: Monthly Groceries"
+            required
+        >
+
+        <label for="category_id">Existing Spending Category</label>
+        <select id="category_id" name="category_id">
+            <option value="">Select an existing category</option>
+        </select>
+
+        <label for="new_category_name">Or Create New Category</label>
+        <input
+            type="text"
+            id="new_category_name"
+            name="new_category_name"
+            placeholder="Example: Dining Out (optional if selecting above)"
+        >
+
+        <label for="limit_text">Budget Limit ($)</label>
+        <input
+            type="text"
+            id="limit_text"
+            name="limit_text"
+            placeholder="Example: 400.00"
+            required
+        >
+
+        <label for="period">Budget Period</label>
+        <select id="period" name="period" required>
+            <option value="">Select a period</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Yearly">Yearly</option>
+        </select>
+
+        <p id="budget-error" class="error-message"></p>
+
+        <button type="submit" id="budget-submit">Create Budget</button>
+        <button type="button" id="cancel-edit" hidden>Cancel Edit</button>
+    </form>
+</section>
+
+<section class="budget-list-section">
+    <h2 id="budget-list-heading">My Budgets</h2>
+    <div id="budget-list"></div>
+</section>
+{% endblock %}

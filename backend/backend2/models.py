@@ -1,5 +1,5 @@
-# Models the budget and expense domain (Money, DateRange, Category, BudgetItem, Budget, Expense)
-# and exposes .to_dict() helpers aligned with the frontend JSON structures.
+# Models the FIN domain (Money, DateRange, Category, BudgetItem, Budget,
+# Expense, User, FinancialAccount, FinancialGoal).
 
 from dataclasses import dataclass, field
 from datetime import date
@@ -7,8 +7,11 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID, uuid4
 
+from backend.backend2.security import mask_account_number
+
 ALLOWED_PERIODS = ("Weekly", "Monthly", "Yearly")
 ALLOWED_TRANSACTION_TYPES = ("expense", "income")
+ALLOWED_ACCOUNT_TYPES = ("Checking", "Savings", "Cash", "Credit", "Other")
 DEFAULT_USER_ID = "default_user"
 
 
@@ -24,7 +27,12 @@ class Money:
             raise ValueError("Money cents cannot be negative.")
 
     @classmethod
-    def from_dollars(cls, value: float | int | str, currency: str = "USD") -> "Money":
+    def from_dollars(
+        cls,
+        value: float | int | str | Decimal,
+        currency: str = "USD",
+        allow_zero: bool = False,
+    ) -> "Money":
         if isinstance(value, bool):
             raise ValueError("Dollar amount cannot be a boolean.")
         try:
@@ -33,13 +41,16 @@ class Money:
             raise ValueError(f"Invalid dollar amount: {value}") from exc
         if not dec.is_finite():
             raise ValueError("Dollar amount must be finite.")
-        if dec <= 0:
-            raise ValueError("Amount must be greater than $0.00.")
+        if allow_zero:
+            if dec < 0:
+                raise ValueError("Amount cannot be negative.")
+        else:
+            if dec <= 0:
+                raise ValueError("Amount must be greater than $0.00.")
         if dec > Decimal("21474836.47"):
             raise ValueError("Amount is too large.")
-        if dec < Decimal("0.01"):
+        if dec > 0 and dec < Decimal("0.01"):
             raise ValueError("Amount must have at most two decimal places.")
-        # Check extra fractional digits without constructing a large denominator.
         digits = dec.as_tuple().digits
         scale = -dec.as_tuple().exponent
         if scale > 2 and any(digits[-(scale - 2):]):
@@ -188,4 +199,111 @@ class Expense:
             "amount_cents": self.amount_cents,
             "posted_on": self.posted_on.isoformat(),
             "description": self.description,
+        }
+
+
+@dataclass
+class User:
+    username: str
+    email: str
+    password_hash: str
+    user_id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        cleaned_user = self.username.strip()
+        cleaned_email = self.email.strip().lower()
+        if not cleaned_user or len(cleaned_user) > 64:
+            raise ValueError("Username must be between 1 and 64 characters.")
+        if not cleaned_email or "@" not in cleaned_email or len(cleaned_email) > 120:
+            raise ValueError("A valid email address is required.")
+        if not self.password_hash:
+            raise ValueError("Password hash is required.")
+        self.username = cleaned_user
+        self.email = cleaned_email
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "user_id": str(self.user_id),
+            "username": self.username,
+            "email": self.email,
+        }
+
+
+@dataclass
+class FinancialAccount:
+    name: str
+    account_type: str
+    balance_cents: int = 0
+    user_id: str = DEFAULT_USER_ID
+    account_number: str = ""
+    account_id: int | None = None
+
+    def __post_init__(self) -> None:
+        cleaned_name = self.name.strip()
+        if not cleaned_name or len(cleaned_name) > 100:
+            raise ValueError("Account name must be between 1 and 100 characters.")
+        if self.account_type not in ALLOWED_ACCOUNT_TYPES:
+            raise ValueError(f"Account type must be one of {ALLOWED_ACCOUNT_TYPES}.")
+        if isinstance(self.balance_cents, bool) or not isinstance(self.balance_cents, int):
+            raise ValueError("balance_cents must be an integer.")
+        cleaned_user = self.user_id.strip()
+        if not cleaned_user:
+            raise ValueError("user_id cannot be empty.")
+        self.name = cleaned_name
+        self.user_id = cleaned_user
+        self.account_number = (self.account_number or "").strip()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "account_id": self.account_id,
+            "user_id": self.user_id,
+            "name": self.name,
+            "account_type": self.account_type,
+            "account_number_masked": mask_account_number(self.account_number),
+            "has_account_number": bool(self.account_number),
+            "balance_cents": self.balance_cents,
+        }
+
+
+@dataclass
+class FinancialGoal:
+    name: str
+    target_amount_cents: int
+    target_date: date
+    current_amount_cents: int = 0
+    user_id: str = DEFAULT_USER_ID
+    goal_id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        cleaned_name = self.name.strip()
+        if not cleaned_name or len(cleaned_name) > 100:
+            raise ValueError("Goal name must be between 1 and 100 characters.")
+        if isinstance(self.target_amount_cents, bool) or self.target_amount_cents <= 0:
+            raise ValueError("target_amount_cents must be a positive integer.")
+        if isinstance(self.current_amount_cents, bool) or self.current_amount_cents < 0:
+            raise ValueError("current_amount_cents cannot be negative.")
+        if not isinstance(self.target_date, date):
+            raise ValueError("target_date must be a datetime.date instance.")
+        cleaned_user = self.user_id.strip()
+        if not cleaned_user:
+            raise ValueError("user_id cannot be empty.")
+        self.name = cleaned_name
+        self.user_id = cleaned_user
+
+    def to_dict(self) -> dict[str, Any]:
+        remaining = max(self.target_amount_cents - self.current_amount_cents, 0)
+        pct = (
+            min(round((self.current_amount_cents / self.target_amount_cents) * 100, 1), 100.0)
+            if self.target_amount_cents > 0
+            else 0.0
+        )
+        return {
+            "goal_id": str(self.goal_id),
+            "user_id": self.user_id,
+            "name": self.name,
+            "target_amount_cents": self.target_amount_cents,
+            "current_amount_cents": self.current_amount_cents,
+            "remaining_amount_cents": remaining,
+            "progress_percentage": pct,
+            "target_date": self.target_date.isoformat(),
         }

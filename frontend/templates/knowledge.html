@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set active_page = 'knowledge' %}
+
+{% block title %}FIN - Finance Education{% endblock %}
+{% block body_class %}knowledge-page{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/knowledge.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Finance Education</h1>
+    <p>How-to guides, saving &amp; budgeting tips, and resources from Federal Reserve Education and Investor.gov.</p>
+</section>
+
+<section class="knowledge-search-section">
+    <form id="knowledge-search-form" class="knowledge-search-grid">
+        <div class="knowledge-field">
+            <label for="knowledge-search-input">Search How-To Guides &amp; Financial Tips</label>
+            <input
+                type="text"
+                id="knowledge-search-input"
+                placeholder="Example: budget, compound interest, saving, scams, goals"
+            >
+        </div>
+
+        <div class="knowledge-field">
+            <label for="knowledge-source-filter">Source Filter</label>
+            <select id="knowledge-source-filter">
+                <option value="all">All Sources</option>
+                <option value="Federal Reserve Education">Federal Reserve Education</option>
+                <option value="Investor.gov">Investor.gov</option>
+            </select>
+        </div>
+
+        <div class="knowledge-search-actions">
+            <button type="submit" id="knowledge-search-btn">Search</button>
+            <button type="button" id="knowledge-reset-btn" class="secondary-btn">Reset</button>
+        </div>
+    </form>
+</section>
+
+<section class="knowledge-results-section">
+    <div class="knowledge-toolbar">
+        <p id="knowledge-status"></p>
+        <button type="button" id="toggle-all-articles" class="secondary-btn">Expand All Step-by-Step Guides</button>
+    </div>
+
+    <p id="knowledge-error" class="error-message"></p>
+    <div id="knowledge-list"></div>
+</section>
+{% endblock %}

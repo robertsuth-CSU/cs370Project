@@ -1,8 +1,4 @@
-const SAMPLE_ACCOUNTS = [
-    { account_id: 7, name: "Personal Checking" },
-    { account_id: 8, name: "Savings" },
-];
-
+let liveAccounts = [];
 let liveTransactions = [];
 let liveCategories = [];
 
@@ -34,6 +30,15 @@ let editingTransactionId = null;
 const errorMessage = document.getElementById("error-message");
 const transactionType = document.getElementById("transaction-type");
 
+function formatMoney(cents) {
+    const num = Number(cents) || 0;
+    const absStr = (Math.abs(num) / 100).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+    return `${num < 0 ? "-" : ""}$${absStr}`;
+}
+
 function getCombinedTransactions() {
     return liveTransactions.map((tx) => ({
         transaction_id: String(tx.expense_id),
@@ -47,13 +52,17 @@ function getCombinedTransactions() {
 }
 
 function loadAccounts() {
+    const previous = accountDropdown.value;
     accountDropdown.innerHTML = `<option value="">Select an account</option>`;
-    SAMPLE_ACCOUNTS.forEach((account) => {
+    liveAccounts.forEach((account) => {
         const option = document.createElement("option");
-        option.value = account.account_id;
+        option.value = String(account.account_id);
         option.textContent = account.name;
         accountDropdown.appendChild(option);
     });
+    if (previous) {
+        accountDropdown.value = previous;
+    }
 }
 
 function loadCategories() {
@@ -61,7 +70,7 @@ function loadCategories() {
     categoryDropdown.innerHTML = `<option value="">Select an existing category</option>`;
     liveCategories.forEach((category) => {
         const option = document.createElement("option");
-        option.value = category.category_id;
+        option.value = String(category.category_id);
         option.textContent = category.name;
         categoryDropdown.appendChild(option);
     });
@@ -89,9 +98,9 @@ function displaySummary() {
 
     const netTotal = incomeTotal - expenseTotal;
 
-    monthlyIncome.textContent = `$${(incomeTotal / 100).toFixed(2)}`;
-    monthlyExpenses.textContent = `$${(expenseTotal / 100).toFixed(2)}`;
-    netCashFlow.textContent = `$${(netTotal / 100).toFixed(2)}`;
+    monthlyIncome.textContent = formatMoney(incomeTotal);
+    monthlyExpenses.textContent = formatMoney(expenseTotal);
+    netCashFlow.textContent = formatMoney(netTotal);
 
     incomeBarAmount.textContent = monthlyIncome.textContent;
     expenseBarAmount.textContent = monthlyExpenses.textContent;
@@ -118,7 +127,7 @@ function displayTransactions() {
     }
 
     filtered.forEach((t) => {
-        const account = SAMPLE_ACCOUNTS.find(
+        const account = liveAccounts.find(
             (item) => Number(item.account_id) === Number(t.account_id)
         );
         const category = liveCategories.find(
@@ -127,7 +136,7 @@ function displayTransactions() {
         const isIncome = t.transaction_type === "income";
         const icon = isIncome ? "trending-up" : "shopping-bag";
         const sign = isIncome ? "+" : "-";
-        const amount = (t.amount_cents / 100).toFixed(2);
+        const formattedAmount = `${sign}${formatMoney(t.amount_cents)}`;
 
         const row = document.createElement("div");
         row.className = `transaction-item ${isIncome ? "income-item" : "expense-item"}`;
@@ -140,7 +149,7 @@ function displayTransactions() {
                 <span>${category?.name ?? `Category #${t.category_id}`} · ${account?.name ?? `Account #${t.account_id}`}</span>
             </div>
             <div class="transaction-date">${t.posted_on}</div>
-            <strong class="transaction-amount">${sign}$${amount}</strong>
+            <strong class="transaction-amount">${formattedAmount}</strong>
             <div class="transaction-actions">
                 <button type="button" class="edit-transaction" data-id="${t.transaction_id}">
                     Edit
@@ -159,12 +168,15 @@ function displayTransactions() {
 }
 
 async function refreshExpensesPage() {
-    const [expData, cats] = await Promise.all([
+    const [expData, cats, accData] = await Promise.all([
         getExpenses(""),
         fetchCategories(),
+        typeof getAccounts === "function" ? getAccounts() : Promise.resolve({ accounts: [] }),
     ]);
     liveTransactions = expData.expenses || [];
     liveCategories = cats || [];
+    liveAccounts = accData.accounts || [];
+    loadAccounts();
     loadCategories();
     displaySummary();
     displayTransactions();
@@ -173,7 +185,6 @@ async function refreshExpensesPage() {
 const today = new Date();
 monthSelector.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
-loadAccounts();
 refreshExpensesPage().catch((err) => {
     errorMessage.textContent = err.message || "Failed to load transactions.";
 });
@@ -204,11 +215,11 @@ transactionForm.addEventListener("submit", async function (event) {
     const accountId = Number(accountDropdown.value);
     const categoryId = categoryDropdown.value;
     const newCategoryName = newCategoryInput.value.trim();
-    const amountText = document.getElementById("amount_text").value.trim();
+    const amountText = document.getElementById("amount_text").value.replace(/,/g, "").trim();
     const postedOn = document.getElementById("posted_on").value;
     const description = document.getElementById("description").value.trim();
 
-    if (!/^[0-9]{1,7}(?:\.[0-9]{1,2})?$/.test(amountText) || Number(amountText) <= 0) {
+    if (!/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(amountText) || Number(amountText) <= 0) {
         errorMessage.textContent = "Please enter a valid amount.";
         return;
     }
