@@ -47,7 +47,7 @@ function loadAccounts() {
     accountDropdown.innerHTML = `<option value="">Select an account</option>`;
     liveAccounts.forEach((account) => {
         const option = document.createElement("option");
-        option.value = account.account_id;
+        option.value = String(account.account_id);
         option.textContent = account.name;
         accountDropdown.appendChild(option);
     });
@@ -61,7 +61,7 @@ function loadCategories() {
     categoryDropdown.innerHTML = `<option value="">Select an existing category</option>`;
     liveCategories.forEach((category) => {
         const option = document.createElement("option");
-        option.value = category.category_id;
+        option.value = String(category.category_id);
         option.textContent = category.name;
         categoryDropdown.appendChild(option);
     });
