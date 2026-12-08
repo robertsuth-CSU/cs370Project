@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,9 +9,9 @@
 
     <link rel="stylesheet" href="../static/css/style.css">
 
-    <script src="../static/js/accounts.js" defer></script>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
     <script src="../static/js/api/accountApi.js" defer></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="../static/js/accounts.js" defer></script>
 </head>
 
 <body class="accounts-page">
@@ -21,12 +20,11 @@
         <h1>FIN</h1>
 
         <nav>
-            <a href="dashboard.html">Dashboard</a>
             <a href="accounts.html">Accounts</a>
             <a href="expenses.html">Transactions</a>
             <a href="budgets.html">Budgets</a>
             <a href="goals.html">Goals</a>
-            <a href="#">Finance Education</a>
+            <a href="/logout">Logout</a>
         </nav>
     </header>
 
@@ -52,14 +50,13 @@
 
             <div class="account-section-heading">
                 <h3>Your Accounts</h3>
-                <button 
-                type="button"
-                onclick="document.getElementById('account-form').scrollIntoView({behavior: 'smooth'});
-                document.getElementById('name').focus();
-                "
+                <button
+                    type="button"
+                    onclick="document.getElementById('account-form').scrollIntoView({behavior: 'smooth'});
+                    document.getElementById('name').focus();"
                 >
-                + Add Account
-            </button>
+                    + Add Account
+                </button>
             </div>
 
             <div id="account-list">
@@ -75,11 +72,10 @@
             </div>
 
             <div id="recent-activity-list">
-                <!--Recent activity will be displayed through havascript-->
+                <!-- Recent activity displayed through JavaScript -->
             </div>
 
         </section>
-
 
         <!-- Add or edit account -->
         <section class="account-form-section">
@@ -103,8 +99,17 @@
                     <option value="Checking">Checking</option>
                     <option value="Savings">Savings</option>
                     <option value="Cash">Cash</option>
+                    <option value="Credit">Credit</option>
                     <option value="Other">Other</option>
                 </select>
+
+                <label for="account_number">Account Number (Encrypted at Rest, Optional)</label>
+                <input
+                    type="password"
+                    id="account_number"
+                    name="account_number"
+                    placeholder="Example: 12345678"
+                >
 
                 <label for="initial_balance_text">
                     Initial Balance ($)
@@ -125,7 +130,7 @@
                     Cancel Edit
                 </button>
 
-                <p id="account-error"></p>
+                <p id="account-error" class="error-message"></p>
 
             </form>
 

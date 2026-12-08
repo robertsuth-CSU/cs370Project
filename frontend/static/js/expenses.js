@@ -1,8 +1,4 @@
-const SAMPLE_ACCOUNTS = [
-    { account_id: 7, name: "Personal Checking" },
-    { account_id: 8, name: "Savings" },
-];
-
+let liveAccounts = [];
 let liveTransactions = [];
 let liveCategories = [];
 
@@ -47,13 +43,17 @@ function getCombinedTransactions() {
 }
 
 function loadAccounts() {
+    const previous = accountDropdown.value;
     accountDropdown.innerHTML = `<option value="">Select an account</option>`;
-    SAMPLE_ACCOUNTS.forEach((account) => {
+    liveAccounts.forEach((account) => {
         const option = document.createElement("option");
         option.value = account.account_id;
         option.textContent = account.name;
         accountDropdown.appendChild(option);
     });
+    if (previous) {
+        accountDropdown.value = previous;
+    }
 }
 
 function loadCategories() {
@@ -118,7 +118,7 @@ function displayTransactions() {
     }
 
     filtered.forEach((t) => {
-        const account = SAMPLE_ACCOUNTS.find(
+        const account = liveAccounts.find(
             (item) => Number(item.account_id) === Number(t.account_id)
         );
         const category = liveCategories.find(
@@ -159,12 +159,15 @@ function displayTransactions() {
 }
 
 async function refreshExpensesPage() {
-    const [expData, cats] = await Promise.all([
+    const [expData, cats, accData] = await Promise.all([
         getExpenses(""),
         fetchCategories(),
+        typeof getAccounts === "function" ? getAccounts() : Promise.resolve({ accounts: [] }),
     ]);
     liveTransactions = expData.expenses || [];
     liveCategories = cats || [];
+    liveAccounts = accData.accounts || [];
+    loadAccounts();
     loadCategories();
     displaySummary();
     displayTransactions();
@@ -173,7 +176,6 @@ async function refreshExpensesPage() {
 const today = new Date();
 monthSelector.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
-loadAccounts();
 refreshExpensesPage().catch((err) => {
     errorMessage.textContent = err.message || "Failed to load transactions.";
 });
