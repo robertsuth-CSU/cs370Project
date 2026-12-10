@@ -5,4 +5,4 @@ __pycache__/
 .nicegui/
 *.sqlite*
 *.db
-*.db-*
+*.db-*.DS_Store
