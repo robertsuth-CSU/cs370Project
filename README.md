@@ -58,55 +58,6 @@ python3 -m flask --app backend.backend2.app run --host 127.0.0.1 --port 5000
 Once running, open your browser and go to:
 [http://127.0.0.1:5000](https://www.google.com/search?q=http://127.0.0.1:5000)
 
-## Project Structure
-
-cs370Project/
-├── .env                        # Local environment variables (gitignored)
-├── .gitignore
-├── README.md
-├── backend/
-│   └── backend2/
-│       ├── app.py               # Flask routes (HTML pages + REST JSON APIs)
-│       ├── config.py            # Root .env loader and DATABASE_URL helper
-│       ├── db.py                # Neon PostgreSQL DatabaseConnection wrapper
-│       ├── models.py            # Domain models (Money, Account, Budget, Expense, Goal, User)
-│       ├── security.py          # Password hashing (Werkzeug) & Fernet encryption at rest
-│       ├── user_dao.py          # User persistence (DAO)
-│       ├── auth_service.py      # Registration and login validation
-│       ├── account_dao.py       # Account persistence (DAO)
-│       ├── account_service.py   # Account business logic
-│       ├── budget_dao.py        # Budget & category persistence (DAO)
-│       ├── budget_service.py    # Budget calculations & period overviews
-│       ├── expense_dao.py       # Expense & income persistence (DAO)
-│       ├── expense_service.py   # Transaction business logic
-│       ├── goal_dao.py          # Financial goal persistence (DAO)
-│       ├── goal_service.py      # Goal progress & CRUD logic
-│       └── knowledge_service.py # Financial education guides & feed integration
-├── frontend/
-│   ├── static/
-│   │   ├── css/
-│   │   │   └── style.css       # Shared layout & page-specific themes
-│   │   └── js/
-│   │       ├── api/            # Fetch wrappers for backend REST endpoints
-│   │       ├── accounts.js
-│   │       ├── budgets.js
-│   │       ├── expenses.js
-│   │       ├── goals.js
-│   │       ├── knowledge.js
-│   │       └── login.js
-│   └── templates/
-│       ├── base.html           # Shared navigation header & layout
-│       ├── login.html
-│       ├── accounts.html
-│       ├── budgets.html
-│       ├── expenses.html
-│       ├── goals.html
-│       └── knowledge.html
-└── docs/
-├── FILE-STRUCTURE.md
-├── SPRINTS.md
-└── sprints/
-└── sprint-01.md
 
 ## Quick Verification
 
