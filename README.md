@@ -26,6 +26,7 @@ FLASK_SECRET_KEY=replace-with-a-random-secret-key
 FIN_ENCRYPTION_KEY=replace-with-a-random-encryption-secret
 
 * !!!!!!!!!! **email salin102@csusm.edu for the key/.env file if needed**. !!!!!!!!!!
+* !!!!!!!!!! **or look in the IMPORTANT.txt file in the zip**. !!!!!!!!!!
 * 
 * DATABASE_URL (required): Your Neon PostgreSQL connection URI.
 * FLASK_SECRET_KEY (recommended): Secret key used to sign Flask session cookies.
